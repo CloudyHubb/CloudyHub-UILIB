@@ -395,6 +395,18 @@ function Library:SetCloudCursor(enabled)
     end
 end
 
+function Library:SetCollapseEnabled(enabled)
+    for _, window in ipairs(Library.Windows) do
+        window:SetCollapseEnabled(enabled)
+    end
+end
+
+function Library:SetCursorEverywhere(enabled)
+    for _, window in ipairs(Library.Windows) do
+        window:SetCursorEverywhere(enabled)
+    end
+end
+
 function Library:SetCursorStyle(style)
     for _, window in ipairs(Library.Windows) do
         window:SetCursorStyle(style)
@@ -4048,7 +4060,7 @@ Library.Window = function(_, options)
     local function updateDecorVisibility()
         local wide = body.AbsoluteSize.X / math.max(rootScale.Scale, 0.01) >= 600
         window._decorWide = wide
-        local reserve = wide and 270 or 160
+        local reserve = wide and 292 or 190
         for _, tab in ipairs(window.Tabs) do
             if tab._doodle then
                 tab._doodle.Visible = wide
@@ -4290,6 +4302,7 @@ Library.Window = function(_, options)
     end)
     closeButton.MouseButton1Click:Connect(function()
         window:Toggle(false)
+        window:_hintReopen()
     end)
     window:_bindTooltip(closeButton, function()
         return "Hide  -  press " .. getKeyName(window.Keybind) .. " to show"
@@ -4340,6 +4353,58 @@ Library.Window = function(_, options)
     end)
     window:_bindTooltip(cursorButton, function()
         return (window.CloudCursorEnabled and "Cloud cursor: on" or "Cloud cursor: off") .. "  -  right-click to change style"
+    end)
+    if isTouch then
+        cursorButton.Visible = false
+    end
+    local dockTrack = create("TextButton", {
+        Name = "DockToggle",
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -136, 0, 31),
+        Size = UDim2.fromOffset(46, 26),
+        BackgroundColor3 = Theme.Accent,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 5,
+        Parent = content
+    })
+    addCorner(dockTrack, UDim.new(1, 0))
+    addStroke(dockTrack, Color3.new(1, 1, 1), 0.35, 1.5)
+    local dockKnob = create("Frame", {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 23, 0.5, 0),
+        Size = UDim2.fromOffset(20, 20),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 6,
+        Parent = dockTrack
+    })
+    addCorner(dockKnob, UDim.new(1, 0))
+    local _, dockPuffs = createCloud(dockKnob, Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 1), 13, 0, Theme.Accent, 7)
+    window._collapseUiSet = function(enabled, instant)
+        local duration = instant and 0 or 0.25
+        tween(dockTrack, {BackgroundColor3 = enabled and Theme.Accent or Theme.Track}, duration)
+        tween(dockKnob, {
+            Position = enabled and UDim2.new(0, 23, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+        }, duration, Enum.EasingStyle.Back)
+        for _, puff in ipairs(dockPuffs) do
+            tween(puff, {BackgroundColor3 = enabled and Theme.Accent or Theme.Muted}, duration)
+        end
+        minimizeButton.Visible = enabled
+    end
+    dockTrack.MouseButton1Click:Connect(function()
+        local enable = not window.CollapseEnabled
+        playSound(enable and "ToggleOn" or "ToggleOff")
+        window:SetCollapseEnabled(enable)
+        if enable then
+            burstSparks(dockTrack, Theme.Accent)
+        end
+    end)
+    window:_bindTooltip(dockTrack, function()
+        if window.CollapseEnabled then
+            return "Taskbar collapse: on  -  the arrow docks the UI to a taskbar"
+        end
+        return "Taskbar collapse: off  -  the UI hides, reopen with " .. getKeyName(window.Keybind)
     end)
     local notifyHolder = create("Frame", {
         Name = "Notifications",
@@ -4457,9 +4522,10 @@ Library.Window = function(_, options)
         window:_fitToScreen()
         window:_clampToScreen()
     end))
-    if options.OpenButton ~= nil and options.OpenButton ~= false or options.OpenButton == nil and isTouch then
+    if options.OpenButton ~= nil and options.OpenButton ~= false then
         window:_createOpenButton(type(options.OpenButton) == "table" and options.OpenButton or {})
     end
+    window:_createReopenButton(options)
     window._introDone = false
     window._instanceKey = instanceKey
     window._registry = registry
@@ -4485,7 +4551,10 @@ Library.Window = function(_, options)
     else
         window:_showLoader(options)
     end
-    window.CursorEverywhere = options.CursorEverywhere == true
+    window.CursorEverywhere = options.CursorEverywhere ~= false
+    window.CollapseEnabled = options.CollapseEnabled ~= false
+    window._onCollapseEnabled = options.OnCollapseEnabled
+    window._collapseUiSet(window.CollapseEnabled, true)
     window._onCloudCursor = options.OnCloudCursor
     window.CursorStyle = options.CursorStyle or "Random"
     if options.CloudCursor == true then
@@ -5027,6 +5096,7 @@ function Window:_setState(state)
     if self.OpenButton then
         self.OpenButton.Visible = state ~= "Taskbar"
     end
+    self:_updateReopenButton()
     self:_hideTooltip()
     self:_setUnread(0)
     self:_syncLoops()
@@ -5108,7 +5178,48 @@ function Window:Collapse(value)
     if value == nil then
         value = self.State == "Open"
     end
+    if value and not self.CollapseEnabled then
+        self:_setState("Hidden")
+        self:_hintReopen()
+        return
+    end
     self:_setState(value and "Taskbar" or "Open")
+end
+
+function Window:SetCollapseEnabled(enabled)
+    enabled = enabled ~= false
+    if self.CollapseEnabled == enabled then
+        return
+    end
+    self.CollapseEnabled = enabled
+    if self._collapseUiSet then
+        self._collapseUiSet(enabled)
+    end
+    if not enabled and self.State == "Taskbar" then
+        self:_setState("Open")
+    end
+    safeCall(self._onCollapseEnabled, enabled)
+end
+
+function Window:SetCursorEverywhere(enabled)
+    self.CursorEverywhere = enabled ~= false
+end
+
+function Window:_hintReopen()
+    if isTouch or self._destroyed then
+        return
+    end
+    local now = os.clock()
+    if now - (self._lastReopenHint or -100) < 20 then
+        return
+    end
+    self._lastReopenHint = now
+    self:Notify({
+        Title = "UI hidden",
+        Content = "Press " .. getKeyName(self.Keybind) .. " to open it again",
+        Type = "Info",
+        Duration = 3.5
+    })
 end
 
 function Window:_toggleVisibility()
@@ -5116,7 +5227,11 @@ function Window:_toggleVisibility()
         return
     end
     if self.State == "Hidden" then
-        self:_setState(self._lastVisibleState or "Open")
+        local restore = self._lastVisibleState or "Open"
+        if restore == "Taskbar" and not self.CollapseEnabled then
+            restore = "Open"
+        end
+        self:_setState(restore)
     else
         self:_setState("Hidden")
     end
@@ -5426,6 +5541,129 @@ function Window:_clampToScreen()
     if (clamped - center).Magnitude > 0.5 then
         self._basePosition = UDim2.fromOffset(clamped.X, clamped.Y)
         tween(root, {Position = self._basePosition}, 0.25, Enum.EasingStyle.Quint)
+    end
+end
+
+function Window:_createReopenButton(options)
+    local shape = options.ReopenButton
+    if shape == nil then
+        shape = isTouch and "Circle" or false
+    elseif shape == true then
+        shape = "Circle"
+    end
+    if shape ~= "Circle" and shape ~= "Square" then
+        return
+    end
+    local gui = self.Gui
+    local radius = shape == "Circle" and UDim.new(1, 0) or UDim.new(0, 18)
+    local holder = create("Frame", {
+        Name = "ReopenButton",
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 16, 0.5, 0),
+        Size = UDim2.fromOffset(58, 58),
+        BackgroundTransparency = 1,
+        Visible = false,
+        ZIndex = 40,
+        Parent = gui
+    })
+    local holderScale = create("UIScale", {
+        Scale = 0.01,
+        Parent = holder
+    })
+    createShadow(holder, 18, 0.5)
+    local ring = create("Frame", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        ZIndex = 40,
+        Parent = holder
+    })
+    addCorner(ring, radius)
+    local ringStroke = addStroke(ring, Theme.Accent, 0.3, 2)
+    local ringScale = create("UIScale", {
+        Parent = ring
+    })
+    loopTween(ringScale, {Scale = 1.28}, 1.2)
+    loopTween(ringStroke, {Transparency = 1}, 1.2)
+    local button = create("TextButton", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 41,
+        Parent = holder
+    })
+    addCorner(button, radius)
+    addGradient(button, Theme.Card, Theme.SkyMiddle, 90)
+    addStroke(button, Theme.StrokeHover, 0, 2)
+    local logo = create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(34, 30),
+        BackgroundTransparency = 1,
+        ImageColor3 = Theme.Accent,
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 42,
+        Parent = button
+    })
+    applyIcon(logo, options.Icon or Assets.Logo)
+    loopTween(logo, {Position = UDim2.new(0.5, 0, 0.5, -3)}, 1.8)
+    local pressing, moved = false, false
+    local grabOffset, pressOrigin = Vector2.zero, Vector2.zero
+    button.InputBegan:Connect(function(input)
+        if isPointerPress(input) then
+            pressing, moved = true, false
+            pressOrigin = getPointerPosition()
+            grabOffset = pressOrigin - holder.AbsolutePosition
+            tween(holderScale, {Scale = 0.92}, 0.08)
+        end
+    end)
+    table.insert(self._connections, UserInputService.InputChanged:Connect(function(input)
+        if not pressing or not isPointerMove(input) then
+            return
+        end
+        local pointer = getPointerPosition()
+        if (pointer - pressOrigin).Magnitude > 6 then
+            moved = true
+        end
+        if not moved then
+            return
+        end
+        local target = pointer - grabOffset - gui.AbsolutePosition
+        holder.AnchorPoint = Vector2.new(0, 0)
+        holder.Position = UDim2.fromOffset(math.clamp(target.X, 0, math.max(gui.AbsoluteSize.X - 58, 0)), math.clamp(target.Y, 0, math.max(gui.AbsoluteSize.Y - 58, 0)))
+    end))
+    table.insert(self._connections, UserInputService.InputEnded:Connect(function(input)
+        if pressing and isPointerPress(input) then
+            pressing = false
+            tween(holderScale, {Scale = 1}, 0.3, Enum.EasingStyle.Back)
+            if not moved then
+                playSound("Open")
+                self:Toggle(true)
+            end
+        end
+    end))
+    self._reopenHolder = holder
+    self._reopenScale = holderScale
+    self._reopenShape = shape
+end
+
+function Window:_updateReopenButton()
+    local holder = self._reopenHolder
+    if not holder then
+        return
+    end
+    self._reopenToken = (self._reopenToken or 0) + 1
+    local token = self._reopenToken
+    if self.State == "Hidden" and not self._destroyed then
+        holder.Visible = true
+        tween(self._reopenScale, {Scale = 1}, 0.5, Enum.EasingStyle.Back)
+    else
+        tween(self._reopenScale, {Scale = 0.01}, 0.25, Enum.EasingStyle.Quint)
+        task.delay(0.28, function()
+            if self._reopenToken == token then
+                holder.Visible = false
+            end
+        end)
     end
 end
 
@@ -5988,6 +6226,8 @@ function Window:_syncLoops()
             active = taskbarActive
         elseif self._backdrop and instance:IsDescendantOf(self._backdrop) then
             active = bodyActive and self.ScreenEffects and screenEffectsEnabled
+        elseif self._reopenHolder and instance:IsDescendantOf(self._reopenHolder) then
+            active = self.State == "Hidden" and effectsEnabled
         elseif instance:IsDescendantOf(self.Gui) then
             active = effectsEnabled
         end
@@ -6671,7 +6911,20 @@ function Window:NextCursorStyle()
 end
 
 function Window:_cursorShouldShow(point)
-    if self.CursorEverywhere and self.State ~= "Hidden" then
+    if isTouch or self._destroyed then
+        return false
+    end
+    if GuiService.MenuIsOpen then
+        return false
+    end
+    local behavior = UserInputService.MouseBehavior
+    if behavior ~= nil and behavior ~= Enum.MouseBehavior.Default then
+        return false
+    end
+    if not self._cursorShown and UserInputService.MouseIconEnabled == false then
+        return false
+    end
+    if self.CursorEverywhere then
         return true
     end
     if self.Open and self.Root.Visible and isPointInside(point, self.Body) then
@@ -6714,6 +6967,9 @@ function Window:_cursorStep(deltaTime)
     end
     if not show then
         return
+    end
+    if UserInputService.MouseIconEnabled then
+        UserInputService.MouseIconEnabled = false
     end
     local position = rawPointer - self.Gui.AbsolutePosition
     local previous = self._cursorPosition or position
@@ -7524,15 +7780,19 @@ function Window:Tab(options, icon)
         Parent = self.Content
     })
     tab._page = page
-    local reserve = self._decorWide == false and 160 or 270
+    local reserve = self._decorWide == false and 190 or 292
     local doodle = create("Frame", {
         Name = "Doodle",
-        Position = UDim2.new(1, -250, 0, 6),
+        Position = UDim2.new(1, -278, 0, 8),
         Size = UDim2.fromOffset(112, 68),
         BackgroundTransparency = 1,
         Visible = self._decorWide ~= false,
         ZIndex = 0,
         Parent = page
+    })
+    create("UIScale", {
+        Scale = 0.85,
+        Parent = doodle
     })
     DOODLES[rawlen(self.Tabs) % rawlen(DOODLES) + 1](doodle, self)
     tab._doodle = doodle
