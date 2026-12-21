@@ -1,4 +1,3 @@
-
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -155,38 +154,38 @@ local function rgb(red, green, blue)
 end
 
 local Theme = {
-    Background = rgb(238, 238, 240),
-    Card = rgb(250, 250, 252),
-    CardShade = rgb(228, 228, 232),
-    AccentSoft = rgb(196, 196, 204),
-    Blush = rgb(214, 196, 200),
-    Surface = rgb(230, 230, 234),
-    Track = rgb(198, 198, 204),
-    Stroke = rgb(206, 206, 212),
-    StrokeHover = rgb(88, 88, 96),
-    Accent = rgb(36, 36, 40),
-    AccentText = rgb(20, 20, 24),
-    OnAccent = rgb(250, 250, 252),
-    Text = rgb(18, 18, 22),
-    Muted = rgb(104, 104, 112),
-    Glow = rgb(216, 216, 220),
+    Background = rgb(242, 244, 248),
+    Card = rgb(252, 253, 255),
+    CardShade = rgb(236, 239, 245),
+    AccentSoft = rgb(198, 202, 212),
+    Blush = rgb(222, 206, 212),
+    Surface = rgb(232, 235, 242),
+    Track = rgb(202, 206, 214),
+    Stroke = rgb(212, 216, 224),
+    StrokeHover = rgb(86, 90, 102),
+    Accent = rgb(36, 36, 42),
+    AccentText = rgb(20, 22, 28),
+    OnAccent = rgb(252, 253, 255),
+    Text = rgb(18, 20, 26),
+    Muted = rgb(100, 104, 116),
+    Glow = rgb(220, 224, 234),
     Cloud = rgb(255, 255, 255),
-    Shadow = rgb(12, 12, 16),
-    SkyTop = rgb(248, 248, 250),
-    SkyMiddle = rgb(232, 232, 236),
-    SkyBottom = rgb(216, 216, 222),
-    GlassTint = rgb(244, 244, 246),
+    Shadow = rgb(12, 14, 20),
+    SkyTop = rgb(252, 253, 255),
+    SkyMiddle = rgb(238, 241, 247),
+    SkyBottom = rgb(222, 227, 236),
+    GlassTint = rgb(248, 250, 254),
     GlassEdgeTop = rgb(255, 255, 255),
-    GlassEdgeBottom = rgb(194, 194, 200),
-    Warning = rgb(128, 108, 78),
-    Success = rgb(62, 108, 82),
-    Error = rgb(156, 56, 66)
+    GlassEdgeBottom = rgb(196, 202, 214),
+    Warning = rgb(146, 112, 62),
+    Success = rgb(52, 122, 86),
+    Error = rgb(172, 54, 68)
 }
 
 local ACCENT_PRESETS = {
-    ["Obsidian"] = rgb(36, 36, 40),
-    ["Ash Frost"] = rgb(86, 86, 94),
-    ["Chrome Silver"] = rgb(132, 132, 140),
+    ["Obsidian"] = rgb(36, 36, 42),
+    ["Ash Frost"] = rgb(86, 88, 98),
+    ["Chrome Silver"] = rgb(126, 130, 142),
     ["Crimson Ink"] = rgb(154, 48, 60),
     ["Bone Ivory"] = rgb(108, 102, 94),
     ["Void Noir"] = rgb(18, 18, 22)
@@ -1031,21 +1030,21 @@ local ROW_HEIGHT = isTouch and 54 or 48
 local ROW_HEIGHT_WITH_DESC = isTouch and 70 or 64
 local OPTION_HEIGHT = isTouch and 40 or 34
 local CHIP_HEIGHT = isTouch and 34 or 28
-local CARD_RADIUS = 13
-local CHIP_RADIUS = 9
-local BODY_RADIUS = 20
+local CARD_RADIUS = 15
+local CHIP_RADIUS = 10
+local BODY_RADIUS = 24
 local TASKBAR_HEIGHT = 50
 
 local tweenInfoCache = {}
 local function tween(instance, properties, duration, easingStyle, easingDirection)
-    duration = duration or 0.22
+    duration = duration or 0.26
     if duration <= 0 then
         for property, value in pairs(properties) do
             instance[property] = value
         end
         return nil
     end
-    easingStyle = easingStyle or Enum.EasingStyle.Exponential
+    easingStyle = easingStyle or Enum.EasingStyle.Quint
     easingDirection = easingDirection or Enum.EasingDirection.Out
     local byDuration = tweenInfoCache[duration]
     if not byDuration then
@@ -1065,6 +1064,48 @@ local function tween(instance, properties, duration, easingStyle, easingDirectio
     local activeTween = TweenService:Create(instance, info, properties)
     activeTween:Play()
     return activeTween
+end
+
+local function lerpNum(a, b, t)
+    return a + (b - a) * t
+end
+
+local function segT(elapsed, startTime, duration)
+    return math.clamp((elapsed - startTime) / duration, 0, 1)
+end
+
+local function easeOutQuad(t)
+    local f = 1 - t
+    return 1 - f * f
+end
+
+local function easeOutCubic(t)
+    local f = 1 - t
+    return 1 - f * f * f
+end
+
+local function easeInOutCubic(t)
+    if t < 0.5 then
+        return 4 * t * t * t
+    end
+    local f = -2 * t + 2
+    return 1 - (f * f * f) / 2
+end
+
+local function easeInOutQuart(t)
+    if t < 0.5 then
+        return 8 * t * t * t * t
+    end
+    local f = -2 * t + 2
+    return 1 - (f * f * f * f) / 2
+end
+
+local function easeInOutQuint(t)
+    if t < 0.5 then
+        return 16 * t * t * t * t * t
+    end
+    local f = -2 * t + 2
+    return 1 - (f * f * f * f * f) / 2
 end
 
 local effectsEnabled = true
@@ -1374,16 +1415,16 @@ local function attachPressFeedback(button)
     local ps = button:FindFirstChild("PressScale") or create("UIScale", {Name = "PressScale", Scale = 1, Parent = button})
     button.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            tween(ps, {Scale = 0.985}, 0.08, Enum.EasingStyle.Quad)
+            tween(ps, {Scale = 0.978}, 0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
         end
     end)
     button.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            tween(ps, {Scale = 1}, 0.24, Enum.EasingStyle.Exponential)
+            tween(ps, {Scale = 1}, 0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
         end
     end)
     button.MouseLeave:Connect(function()
-        tween(ps, {Scale = 1}, 0.22, Enum.EasingStyle.Exponential)
+        tween(ps, {Scale = 1}, 0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
     end)
 end
 
@@ -1402,18 +1443,22 @@ local function addStroke(parent, color, transparency, thickness)
 end
 
 local function addFresnelGradient(stroke, rotation, topAlpha, bottomAlpha)
+    local hi = topAlpha or 0.02
+    local lo = bottomAlpha or 0.58
     return create("UIGradient", {
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Theme.GlassEdgeTop),
-            ColorSequenceKeypoint.new(0.3, Theme.GlassTint),
-            ColorSequenceKeypoint.new(0.65, Theme.GlassEdgeBottom),
-            ColorSequenceKeypoint.new(1, Theme.GlassEdgeTop)
+            ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+            ColorSequenceKeypoint.new(0.24, rgb(218, 232, 248)),
+            ColorSequenceKeypoint.new(0.52, Theme.GlassTint),
+            ColorSequenceKeypoint.new(0.78, rgb(244, 234, 242)),
+            ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1))
         }),
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, topAlpha or 0.04),
-            NumberSequenceKeypoint.new(0.42, bottomAlpha or 0.54),
-            NumberSequenceKeypoint.new(0.76, 0.34),
-            NumberSequenceKeypoint.new(1, topAlpha or 0.08)
+            NumberSequenceKeypoint.new(0, hi),
+            NumberSequenceKeypoint.new(0.26, math.clamp(hi + 0.22, 0, 1)),
+            NumberSequenceKeypoint.new(0.52, lo),
+            NumberSequenceKeypoint.new(0.78, math.clamp(hi + 0.28, 0, 1)),
+            NumberSequenceKeypoint.new(1, math.clamp(hi + 0.05, 0, 1))
         }),
         Rotation = rotation or 42,
         Parent = stroke
@@ -1454,9 +1499,9 @@ local function createLabel(properties)
     return create("TextLabel", merged)
 end
 
-local function createShadow(parent, spread, transparency, zIndex)
+local function createShadow(parent, spread, transparency, zIndex, offsetY)
     return create("ImageLabel", {
-        Position = UDim2.fromOffset(-spread, -spread),
+        Position = UDim2.fromOffset(-spread, -spread + (offsetY or 0)),
         Size = UDim2.new(1, spread * 2, 1, spread * 2),
         BackgroundTransparency = 1,
         Image = Assets.Shadow,
@@ -1479,7 +1524,7 @@ local function createGlassGrain(parent, transparency, zIndex)
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
         Image = ga,
-        ImageTransparency = transparency or 0.92,
+        ImageTransparency = transparency or 0.94,
         ScaleType = Enum.ScaleType.Tile,
         TileSize = UDim2.fromOffset(64, 64),
         ZIndex = zIndex or 0,
@@ -1490,10 +1535,10 @@ end
 local function createGlassTopEdge(parent, zIndex, alpha)
     local edge = create("Frame", {
         Name = "GlassTopEdge",
-        Position = UDim2.fromOffset(10, 0),
-        Size = UDim2.new(1, -20, 0, 1),
+        Position = UDim2.fromOffset(12, 0),
+        Size = UDim2.new(1, -24, 0, 1),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = alpha or 0.14,
+        BackgroundTransparency = alpha or 0.08,
         BorderSizePixel = 0,
         ClipsDescendants = true,
         ZIndex = zIndex or 2,
@@ -1502,8 +1547,33 @@ local function createGlassTopEdge(parent, zIndex, alpha)
     create("UIGradient", {
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(0.22, 0),
-            NumberSequenceKeypoint.new(0.78, 0.08),
+            NumberSequenceKeypoint.new(0.18, 0),
+            NumberSequenceKeypoint.new(0.5, 0.06),
+            NumberSequenceKeypoint.new(0.82, 0.08),
+            NumberSequenceKeypoint.new(1, 1)
+        }),
+        Parent = edge
+    })
+    return edge
+end
+
+local function createGlassBottomEdge(parent, zIndex, alpha)
+    local edge = create("Frame", {
+        Name = "GlassBottomEdge",
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 16, 1, 0),
+        Size = UDim2.new(1, -32, 0, 1),
+        BackgroundColor3 = rgb(236, 242, 252),
+        BackgroundTransparency = alpha or 0.42,
+        BorderSizePixel = 0,
+        ZIndex = zIndex or 2,
+        Parent = parent
+    })
+    create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.28, 0.14),
+            NumberSequenceKeypoint.new(0.72, 0.1),
             NumberSequenceKeypoint.new(1, 1)
         }),
         Parent = edge
@@ -1514,9 +1584,9 @@ end
 local function createGlassSheenBand(parent, zIndex)
     local band = create("Frame", {
         Name = "TopSheen",
-        Size = UDim2.new(1, 0, 0.38, 0),
+        Size = UDim2.new(1, 0, 0.34, 0),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.72,
+        BackgroundTransparency = 0.62,
         BorderSizePixel = 0,
         ZIndex = zIndex or 0,
         Parent = parent
@@ -1524,7 +1594,7 @@ local function createGlassSheenBand(parent, zIndex)
     create("UIGradient", {
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0),
-            NumberSequenceKeypoint.new(0.45, 0.62),
+            NumberSequenceKeypoint.new(0.38, 0.58),
             NumberSequenceKeypoint.new(1, 1)
         }),
         Rotation = 90,
@@ -1534,11 +1604,11 @@ local function createGlassSheenBand(parent, zIndex)
 end
 
 local PASTELS = {
-    {Fill = rgb(236, 236, 240), Mid = rgb(166, 166, 174), Ink = rgb(26, 26, 30)},
-    {Fill = rgb(228, 228, 232), Mid = rgb(146, 146, 154), Ink = rgb(22, 22, 26)},
-    {Fill = rgb(242, 242, 244), Mid = rgb(180, 180, 188), Ink = rgb(36, 36, 42)},
-    {Fill = rgb(236, 232, 234), Mid = rgb(168, 154, 158), Ink = rgb(48, 30, 36)},
-    {Fill = rgb(232, 232, 236), Mid = rgb(154, 154, 162), Ink = rgb(28, 28, 34)}
+    {Fill = rgb(240, 242, 248), Mid = rgb(166, 172, 184), Ink = rgb(24, 26, 32)},
+    {Fill = rgb(232, 234, 240), Mid = rgb(146, 152, 164), Ink = rgb(20, 22, 28)},
+    {Fill = rgb(246, 247, 250), Mid = rgb(180, 184, 194), Ink = rgb(34, 36, 44)},
+    {Fill = rgb(240, 235, 238), Mid = rgb(172, 156, 162), Ink = rgb(48, 28, 36)},
+    {Fill = rgb(235, 237, 244), Mid = rgb(156, 162, 174), Ink = rgb(26, 28, 36)}
 }
 
 local function pastelAt(index)
@@ -1558,15 +1628,15 @@ local function createGlassBackdropBase(parent, zIndex, opacityScale)
     local gradient = create("UIGradient", {
         Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Theme.SkyTop),
-            ColorSequenceKeypoint.new(0.5, Theme.SkyMiddle),
+            ColorSequenceKeypoint.new(0.46, Theme.SkyMiddle),
             ColorSequenceKeypoint.new(1, Theme.SkyBottom)
         }),
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, math.clamp(0.4 * opacityScale, 0, 0.96)),
-            NumberSequenceKeypoint.new(0.52, math.clamp(0.6 * opacityScale, 0, 0.96)),
-            NumberSequenceKeypoint.new(1, math.clamp(0.48 * opacityScale, 0, 0.96))
+            NumberSequenceKeypoint.new(0, math.clamp(0.48 * opacityScale, 0, 0.96)),
+            NumberSequenceKeypoint.new(0.5, math.clamp(0.68 * opacityScale, 0, 0.96)),
+            NumberSequenceKeypoint.new(1, math.clamp(0.56 * opacityScale, 0, 0.96))
         }),
-        Rotation = 128,
+        Rotation = 132,
         Parent = layer
     })
     return layer, gradient
@@ -1576,7 +1646,7 @@ local function createLightMote(parent, position, size, color, startDelay)
     local holder = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = position,
-        Size = UDim2.fromOffset(size * 2.4, size * 2.4),
+        Size = UDim2.fromOffset(size * 2.6, size * 2.6),
         BackgroundTransparency = 1,
         ZIndex = 0,
         Visible = effectsEnabled,
@@ -1590,39 +1660,42 @@ local function createLightMote(parent, position, size, color, startDelay)
         BackgroundTransparency = 1,
         Image = Assets.Glow,
         ImageColor3 = color,
-        ImageTransparency = 0.68,
+        ImageTransparency = 0.64,
         ZIndex = 0,
         Parent = holder
     })
-    local pulse = create("UIScale", {Scale = 0.68, Parent = holder})
+    local pulse = create("UIScale", {Scale = 0.72, Parent = holder})
     task.delay(startDelay or 0, function()
         if holder:IsDescendantOf(game) then
-            loopTween(pulse, {Scale = 1.18}, 3.2 + (startDelay or 0) % 1.4)
+            loopTween(pulse, {Scale = 1.24}, 3.6 + (startDelay or 0) % 1.4)
         end
     end)
     return holder
 end
 
 local function burstSparks(parent, color)
+    if not effectsEnabled then
+        return
+    end
     for index = 1, 6 do
         local angle = index / 6 * math.pi * 2
         local glint = create("ImageLabel", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.fromOffset(8, 8),
+            Size = UDim2.fromOffset(9, 9),
             BackgroundTransparency = 1,
             Image = Assets.Glow,
             ImageColor3 = color,
-            ImageTransparency = 0.25,
+            ImageTransparency = 0.2,
             ZIndex = 6,
             Parent = parent
         })
         tween(glint, {
-            Position = UDim2.new(0.5, math.cos(angle) * 20, 0.5, math.sin(angle) * 14),
+            Position = UDim2.new(0.5, math.cos(angle) * 22, 0.5, math.sin(angle) * 16),
             Size = UDim2.fromOffset(2, 2),
             ImageTransparency = 1
-        }, 0.5, Enum.EasingStyle.Exponential)
-        task.delay(0.55, function()
+        }, 0.52, Enum.EasingStyle.Exponential)
+        task.delay(0.56, function()
             glint:Destroy()
         end)
     end
@@ -1828,7 +1901,7 @@ local function createCaret(parent, color, size, zIndex, pointDown)
     local caret = {Holder = holder}
     function caret:SetColor(newColor, duration)
         for _, arm in ipairs(arms) do
-            tween(arm, {BackgroundColor3 = newColor}, duration or 0.15)
+            tween(arm, {BackgroundColor3 = newColor}, duration or 0.16)
         end
     end
     return caret
@@ -1858,7 +1931,7 @@ local function createChevron(parent, anchorX, offsetX)
             tween(image, {
                 Rotation = open and 180 or 0,
                 ImageColor3 = open and Theme.Accent or Theme.Muted
-            }, 0.32, Enum.EasingStyle.Exponential)
+            }, 0.34, Enum.EasingStyle.Quint)
         end
         return chevron
     end
@@ -1908,11 +1981,11 @@ local function spawnRipple(target, color, window)
     ripple.BackgroundColor3 = color or Theme.Accent
     ripple.Position = UDim2.fromOffset(pointer.X - target.AbsolutePosition.X, pointer.Y - target.AbsolutePosition.Y)
     ripple.Size = UDim2.fromOffset(0, 0)
-    ripple.BackgroundTransparency = 0.8
+    ripple.BackgroundTransparency = 0.78
     ripple.ZIndex = target.ZIndex + 1
     ripple.Parent = target
-    tween(ripple, {Size = UDim2.fromOffset(diameter, diameter), BackgroundTransparency = 1}, 0.54, Enum.EasingStyle.Exponential)
-    task.delay(0.56, function()
+    tween(ripple, {Size = UDim2.fromOffset(diameter, diameter), BackgroundTransparency = 1}, 0.58, Enum.EasingStyle.Exponential)
+    task.delay(0.6, function()
         if ripple.Parent ~= target then
             return
         end
@@ -1929,17 +2002,17 @@ local function flashStroke(stroke)
     if not stroke then
         return
     end
-    tween(stroke, {Color = Theme.Accent, Transparency = 0.14}, 0.08)
-    task.delay(0.12, function()
-        tween(stroke, {Color = Theme.Stroke, Transparency = 0.18}, 0.34)
+    tween(stroke, {Color = Theme.Accent, Transparency = 0.14}, 0.09)
+    task.delay(0.13, function()
+        tween(stroke, {Color = Theme.Stroke, Transparency = 0.2}, 0.36)
     end)
 end
 
 local function bindHoverStroke(target, stroke)
     bindHover(target, function()
-        tween(stroke, {Color = Theme.StrokeHover, Transparency = 0.08}, 0.14)
+        tween(stroke, {Color = Color3.new(1, 1, 1), Transparency = 0.04}, 0.16)
     end, function()
-        tween(stroke, {Color = Theme.Stroke, Transparency = 0.18}, 0.26)
+        tween(stroke, {Color = Theme.Stroke, Transparency = 0.2}, 0.28)
     end)
 end
 
@@ -2018,7 +2091,7 @@ end
 local function createElementFrame(tab, className, height, plain)
     local window = tab.Window
     local useGlass = window and window.LiquidGlass ~= false
-    local baseAlpha = useGlass and math.clamp((window.GlassOpacity or 0.34) + 0.08, 0.08, 0.68) or (window and window.HasCustomBg and 0.28 or 0)
+    local baseAlpha = useGlass and math.clamp((window.GlassOpacity or 0.42) + 0.08, 0.14, 0.72) or (window and window.HasCustomBg and 0.28 or 0)
     local properties = {
         Size = UDim2.new(1, 0, 0, height),
         BackgroundColor3 = plain and Theme.Card or Color3.new(1, 1, 1),
@@ -2037,10 +2110,10 @@ local function createElementFrame(tab, className, height, plain)
     if not plain then
         addGradient(frame, Theme.Card, Theme.CardShade, 90)
     end
-    local stroke = addStroke(frame, Theme.Stroke, plain and 0 or 0.18)
+    local stroke = addStroke(frame, Theme.Stroke, plain and 0 or 0.2)
     local edge
     if not plain then
-        edge = createGlassTopEdge(frame, 1, useGlass and 0.16 or 1)
+        edge = createGlassTopEdge(frame, 1, useGlass and 0.1 or 1)
         if window and window._glassCards then
             table.insert(window._glassCards, {Frame = frame, Stroke = stroke, Edge = edge})
         end
@@ -2166,7 +2239,7 @@ attachElementMethods = function(api, frame, options)
                 Parent = lockOverlay
             })
             addCorner(chip, UDim.new(0, CHIP_RADIUS))
-            addStroke(chip, Color3.new(1, 1, 1), 0.35)
+            addStroke(chip, Color3.new(1, 1, 1), 0.3)
             addPadding(chip, 8, 10)
             create("UIListLayout", {
                 FillDirection = Enum.FillDirection.Horizontal,
@@ -2223,12 +2296,12 @@ local function createSectionChip(holder, title, index, window)
         Size = UDim2.fromOffset(0, 20),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundColor3 = pastel.Fill,
-        BackgroundTransparency = 0.25,
+        BackgroundTransparency = 0.22,
         BorderSizePixel = 0,
         Parent = holder
     })
-    addCorner(chip, UDim.new(0, 6))
-    addStroke(chip, Color3.new(1, 1, 1), 0.35, 1)
+    addCorner(chip, UDim.new(0, 7))
+    addStroke(chip, Color3.new(1, 1, 1), 0.28, 1)
     addPadding(chip, 9, 9)
     local label = createLabel({
         Size = UDim2.new(0, 0, 1, 0),
@@ -2245,7 +2318,7 @@ local function createSectionChip(holder, title, index, window)
         Position = UDim2.new(1, 0, 0, 14),
         Size = UDim2.new(1, -60, 0, 1),
         BackgroundColor3 = pastel.Mid,
-        BackgroundTransparency = 0.58,
+        BackgroundTransparency = 0.62,
         BorderSizePixel = 0,
         Parent = holder
     })
@@ -2281,7 +2354,7 @@ function Tab:Divider()
     local line = create("Frame", {
         Size = UDim2.new(1, 0, 0, 1),
         BackgroundColor3 = Theme.Stroke,
-        BackgroundTransparency = 0.3,
+        BackgroundTransparency = 0.34,
         BorderSizePixel = 0,
         LayoutOrder = self:_nextOrder(),
         Parent = self.List
@@ -2378,39 +2451,48 @@ function Tab:Button(options)
     local shine = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(-0.25, 0, 0.5, 0),
-        Size = UDim2.new(0, 40, 2.4, 0),
+        Size = UDim2.new(0, 56, 2.5, 0),
         Rotation = 18,
-        BackgroundColor3 = isStyled and Color3.new(1, 1, 1) or Theme.Accent,
-        BackgroundTransparency = isStyled and 0.78 or 0.92,
+        BackgroundColor3 = isStyled and Color3.new(1, 1, 1) or Color3.new(1, 1, 1),
+        BackgroundTransparency = isStyled and 0.72 or 0.78,
         BorderSizePixel = 0,
         ZIndex = 0,
         Parent = button
     })
+    create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.5, 0),
+            NumberSequenceKeypoint.new(1, 1)
+        }),
+        Parent = shine
+    })
     if isStyled then
         button.BackgroundColor3 = Color3.new(1, 1, 1)
         button.BackgroundTransparency = 0.06
-        addGradient(button, styleColor:Lerp(Color3.new(1, 1, 1), 0.16), styleColor, 90)
+        addGradient(button, styleColor:Lerp(Color3.new(1, 1, 1), 0.2), styleColor, 90)
         stroke.Color = Color3.new(1, 1, 1)
-        stroke.Transparency = 0.5
-        createGlassTopEdge(button, 1, 0.28)
+        stroke.Transparency = 0.42
+        createGlassTopEdge(button, 1, 0.22)
+        createGlassBottomEdge(button, 1, 0.58)
     end
     bindHover(button, function()
         if isStyled then
-            tween(button, {BackgroundTransparency = 0}, 0.14)
-            tween(stroke, {Transparency = 0.2}, 0.14)
+            tween(button, {BackgroundTransparency = 0}, 0.16)
+            tween(stroke, {Transparency = 0.14}, 0.16)
         else
-            tween(stroke, {Color = Theme.StrokeHover, Transparency = 0.08}, 0.14)
+            tween(stroke, {Color = Color3.new(1, 1, 1), Transparency = 0.04}, 0.16)
         end
         if effectsEnabled then
             shine.Position = UDim2.new(-0.25, 0, 0.5, 0)
-            tween(shine, {Position = UDim2.new(1.25, 0, 0.5, 0)}, 0.68, Enum.EasingStyle.Exponential)
+            tween(shine, {Position = UDim2.new(1.25, 0, 0.5, 0)}, 0.72, Enum.EasingStyle.Quint)
         end
     end, function()
         if isStyled then
-            tween(button, {BackgroundTransparency = 0.06}, 0.26)
-            tween(stroke, {Transparency = 0.5}, 0.26)
+            tween(button, {BackgroundTransparency = 0.06}, 0.28)
+            tween(stroke, {Transparency = 0.42}, 0.28)
         else
-            tween(stroke, {Color = Theme.Stroke, Transparency = 0.18}, 0.26)
+            tween(stroke, {Color = Theme.Stroke, Transparency = 0.2}, 0.28)
         end
     end)
     local iconShift = 0
@@ -2452,23 +2534,24 @@ function Tab:Toggle(options)
         Description = "Desc",
         CurrentValue = "Default",
         Value = "Default"
-    }, "TextButton", 56, "Toggle")
+    }, "TextButton", 58, "Toggle")
     attachPressFeedback(frame)
     local win = self and self.Window
-    local trackWidth = isTouch and 44 or 38
-    local knobSize = isTouch and 18 or 14
+    local trackWidth = isTouch and 48 or 42
+    local trackHeight = isTouch and 26 or 22
+    local knobSize = isTouch and 20 or 16
     local track = create("Frame", {
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -14, 0.5, 0),
-        Size = UDim2.fromOffset(trackWidth, isTouch and 24 or 20),
+        Size = UDim2.fromOffset(trackWidth, trackHeight),
         BackgroundColor3 = Theme.Track,
-        BackgroundTransparency = 0.2,
+        BackgroundTransparency = 0.22,
         BorderSizePixel = 0,
         Active = false,
         Parent = frame
     })
     addCorner(track, UDim.new(1, 0))
-    addStroke(track, Color3.new(1, 1, 1), 0.35)
+    local trackStroke = addStroke(track, Color3.new(1, 1, 1), 0.28, 1.1)
     local knob = create("Frame", {
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 3, 0.5, 0),
@@ -2479,10 +2562,11 @@ function Tab:Toggle(options)
         Parent = track
     })
     addCorner(knob, UDim.new(1, 0))
+    addStroke(knob, Color3.new(1, 1, 1), 0.15, 0.8)
     local glow = create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(1, 20, 1, 20),
+        Size = UDim2.new(1, 22, 1, 22),
         BackgroundTransparency = 1,
         Image = Assets.Glow,
         ImageColor3 = Theme.Accent,
@@ -2497,20 +2581,27 @@ function Tab:Toggle(options)
     end
     local function refresh(animate)
         local isOn = api.Value
-        local duration = animate and 0.28 or 0
+        local duration = animate and 0.32 or 0
         tween(track, {
             BackgroundColor3 = isOn and Theme.Accent or Theme.Track,
-            BackgroundTransparency = isOn and 0.04 or 0.2
-        }, duration)
-        tween(glow, {ImageTransparency = isOn and 0.78 or 1}, duration)
-        tween(knob, {
-            Position = isOn and UDim2.new(0, trackWidth - 3 - knobSize, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
-        }, duration, Enum.EasingStyle.Exponential)
+            BackgroundTransparency = isOn and 0.04 or 0.22
+        }, duration, Enum.EasingStyle.Quint)
+        tween(trackStroke, {Transparency = isOn and 0.38 or 0.28}, duration)
+        tween(glow, {ImageTransparency = isOn and 0.74 or 1}, duration)
+        local endX = isOn and (trackWidth - 3 - knobSize) or 3
         if animate then
-            tween(knob, {Size = UDim2.fromOffset(knobSize + 4, knobSize - 2)}, 0.08)
-            task.delay(0.08, function()
-                tween(knob, {Size = UDim2.fromOffset(knobSize, knobSize)}, 0.22, Enum.EasingStyle.Exponential)
+            local stretchW = knobSize + 6
+            local midX = isOn and math.max(3, endX - 4) or 3
+            tween(knob, {Size = UDim2.fromOffset(stretchW, knobSize - 2), Position = UDim2.new(0, midX, 0.5, 0)}, 0.11, Enum.EasingStyle.Quad)
+            task.delay(0.11, function()
+                if knob.Parent then
+                    local finalX = api.Value and (trackWidth - 3 - knobSize) or 3
+                    tween(knob, {Size = UDim2.fromOffset(knobSize, knobSize), Position = UDim2.new(0, finalX, 0.5, 0)}, 0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+                end
             end)
+        else
+            knob.Size = UDim2.fromOffset(knobSize, knobSize)
+            knob.Position = UDim2.new(0, endX, 0.5, 0)
         end
     end
     local clicking = false
@@ -2584,13 +2675,13 @@ function Tab:Slider(options)
         Position = UDim2.new(1, -10, 0, 9),
         Size = UDim2.fromOffset(40, 24),
         BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.22,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         ClipsDescendants = true,
         Parent = frame
     })
     addCorner(valueChip, UDim.new(0, CHIP_RADIUS))
-    local chipStroke = addStroke(valueChip, Color3.new(1, 1, 1), 0.35)
+    local chipStroke = addStroke(valueChip, Color3.new(1, 1, 1), 0.28)
     local valueLabel = createLabel({
         Size = UDim2.new(1, 0, 1, 0),
         TextSize = 13,
@@ -2644,7 +2735,7 @@ function Tab:Slider(options)
         if instant then
             valueChip.Size = UDim2.fromOffset(width, 24)
         else
-            tween(valueChip, {Size = UDim2.fromOffset(width, 24)}, 0.2)
+            tween(valueChip, {Size = UDim2.fromOffset(width, 24)}, 0.22)
         end
     end
     valueLabel:GetPropertyChangedSignal("TextBounds"):Connect(function()
@@ -2659,9 +2750,9 @@ function Tab:Slider(options)
     end)
     local track = create("Frame", {
         Position = UDim2.new(0, 14, 0, height - 19),
-        Size = UDim2.new(1, -28, 0, 5),
+        Size = UDim2.new(1, -28, 0, 6),
         BackgroundColor3 = Theme.Track,
-        BackgroundTransparency = 0.2,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         Parent = frame
     })
@@ -2673,29 +2764,29 @@ function Tab:Slider(options)
         Parent = track
     })
     addCorner(fill, UDim.new(1, 0))
-    addGradient(fill, Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.24), Theme.Accent, 0)
+    addGradient(fill, Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.26), Theme.Accent, 0)
     local thumbGlow = create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0, 0, 0.5, 0),
-        Size = UDim2.fromOffset(24, 24),
+        Size = UDim2.fromOffset(26, 26),
         BackgroundTransparency = 1,
         Image = Assets.Glow,
         ImageColor3 = Theme.Accent,
-        ImageTransparency = 0.88,
+        ImageTransparency = 0.86,
         ZIndex = 2,
         Parent = track
     })
     local thumb = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0, 0, 0.5, 0),
-        Size = UDim2.fromOffset(12, 12),
+        Size = UDim2.fromOffset(14, 14),
         BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
         ZIndex = 3,
         Parent = track
     })
     addCorner(thumb, UDim.new(1, 0))
-    addStroke(thumb, Theme.Accent, 0, 2.5)
+    addStroke(thumb, Theme.Accent, 0.1, 2.2)
     local dragZone = create("TextButton", {
         Position = UDim2.new(0, 8, 0, height - (isTouch and 37 or 31)),
         Size = UDim2.new(1, -16, 0, isTouch and 40 or 28),
@@ -2712,7 +2803,7 @@ function Tab:Slider(options)
         tween(chipStroke, {Color = Theme.StrokeHover, Transparency = 0.08}, 0.12)
     end, function()
         if not valueInput:IsFocused() then
-            tween(chipStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.35}, 0.2)
+            tween(chipStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.28}, 0.2)
         end
     end)
     bindClick(chipButton, function()
@@ -2733,7 +2824,7 @@ function Tab:Slider(options)
         suffixLabel.Visible = false
         valueLabel.Visible = true
         chipButton.Visible = true
-        tween(chipStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.35}, 0.2)
+        tween(chipStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.28}, 0.2)
         if typed then
             api:Set(typed)
         end
@@ -2741,11 +2832,11 @@ function Tab:Slider(options)
     end)
     bindHover(dragZone, function()
         if not dragging then
-            tween(thumbGlow, {ImageTransparency = 0.8, Size = UDim2.fromOffset(30, 30)}, 0.15)
+            tween(thumbGlow, {ImageTransparency = 0.78, Size = UDim2.fromOffset(32, 32)}, 0.16)
         end
     end, function()
         if not dragging then
-            tween(thumbGlow, {ImageTransparency = 0.88, Size = UDim2.fromOffset(24, 24)}, 0.2)
+            tween(thumbGlow, {ImageTransparency = 0.86, Size = UDim2.fromOffset(26, 26)}, 0.22)
         end
     end)
     local snap = snapper.snap
@@ -2767,14 +2858,14 @@ function Tab:Slider(options)
         end
         api.Value = value
         if dragging then
-            syncVisuals(0.05)
+            syncVisuals(0.04)
             local now = os.clock()
             if now - lastTick > 0.045 then
                 lastTick = now
                 playSound("Tick", 0.9 + getFraction() * 0.38)
             end
         else
-            syncVisuals(0.28, Enum.EasingStyle.Exponential)
+            syncVisuals(0.32, Enum.EasingStyle.Quint)
             flashStroke(stroke)
         end
         if not silent then
@@ -2794,8 +2885,8 @@ function Tab:Slider(options)
         if isPointerPress(input) and not win._showingSettings and not win._transitioning then
             dragging = true
             win._draggingControl = true
-            tween(thumb, {Size = UDim2.fromOffset(16, 16)}, 0.14, Enum.EasingStyle.Exponential)
-            tween(thumbGlow, {Size = UDim2.fromOffset(38, 38), ImageTransparency = 0.72}, 0.14)
+            tween(thumb, {Size = UDim2.fromOffset(18, 18)}, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+            tween(thumbGlow, {Size = UDim2.fromOffset(40, 40), ImageTransparency = 0.68}, 0.16)
             setFromPointerX(win:GetFacePointer().X)
         end
     end)
@@ -2808,8 +2899,8 @@ function Tab:Slider(options)
         if dragging and isPointerPress(input) then
             dragging = false
             win._draggingControl = false
-            tween(thumb, {Size = UDim2.fromOffset(12, 12)}, 0.2)
-            tween(thumbGlow, {Size = UDim2.fromOffset(24, 24), ImageTransparency = 0.88}, 0.2)
+            tween(thumb, {Size = UDim2.fromOffset(14, 14)}, 0.24, Enum.EasingStyle.Quint)
+            tween(thumbGlow, {Size = UDim2.fromOffset(26, 26), ImageTransparency = 0.86}, 0.24)
             safeCall(options.OnRelease, api.Value)
             burstSparks(thumb, Theme.Accent)
         end
@@ -2864,13 +2955,13 @@ function Tab:RangeSlider(options)
         Position = UDim2.new(1, -10, 0, 9),
         Size = UDim2.fromOffset(64, 24),
         BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.22,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         ClipsDescendants = true,
         Parent = frame
     })
     addCorner(valueChip, UDim.new(0, CHIP_RADIUS))
-    addStroke(valueChip, Color3.new(1, 1, 1), 0.35)
+    addStroke(valueChip, Color3.new(1, 1, 1), 0.28)
     local valueLabel = createLabel({
         Size = UDim2.fromScale(1, 1),
         TextSize = 12,
@@ -2886,9 +2977,9 @@ function Tab:RangeSlider(options)
 
     local track = create("Frame", {
         Position = UDim2.new(0, 14, 0, height - 19),
-        Size = UDim2.new(1, -28, 0, 5),
+        Size = UDim2.new(1, -28, 0, 6),
         BackgroundColor3 = Theme.Track,
-        BackgroundTransparency = 0.2,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         Parent = frame
     })
@@ -2902,31 +2993,31 @@ function Tab:RangeSlider(options)
         Parent = track
     })
     addCorner(fill, UDim.new(1, 0))
-    addGradient(fill, Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.22), Theme.Accent, 0)
+    addGradient(fill, Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.24), Theme.Accent, 0)
 
     local function makeThumb()
         local glow = create("ImageLabel", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromScale(0, 0.5),
-            Size = UDim2.fromOffset(22, 22),
+            Size = UDim2.fromOffset(24, 24),
             BackgroundTransparency = 1,
             Image = Assets.Glow,
             ImageColor3 = Theme.Accent,
-            ImageTransparency = 0.88,
+            ImageTransparency = 0.86,
             ZIndex = 2,
             Parent = track
         })
         local thumb = create("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromScale(0, 0.5),
-            Size = UDim2.fromOffset(12, 12),
+            Size = UDim2.fromOffset(14, 14),
             BackgroundColor3 = Color3.new(1, 1, 1),
             BorderSizePixel = 0,
             ZIndex = 3,
             Parent = track
         })
         addCorner(thumb, UDim.new(1, 0))
-        addStroke(thumb, Theme.Accent, 0, 2.5)
+        addStroke(thumb, Theme.Accent, 0.1, 2.2)
         return thumb, glow
     end
     local thumbMin, glowMin = makeThumb()
@@ -2970,14 +3061,14 @@ function Tab:RangeSlider(options)
         end
         api.Value = {newMin, newMax}
         if activeHandle then
-            syncVisuals(0.05)
+            syncVisuals(0.04)
             local now = os.clock()
             if now - lastTick > 0.045 then
                 lastTick = now
                 playSound("Tick", 0.9 + getFrac(activeHandle == "min" and newMin or newMax) * 0.36)
             end
         else
-            syncVisuals(0.28, Enum.EasingStyle.Exponential)
+            syncVisuals(0.32, Enum.EasingStyle.Quint)
             flashStroke(stroke)
         end
         if not silent then
@@ -3022,8 +3113,8 @@ function Tab:RangeSlider(options)
         win._draggingControl = true
         local t = activeHandle == "min" and thumbMin or thumbMax
         local g = activeHandle == "min" and glowMin or glowMax
-        tween(t, {Size = UDim2.fromOffset(16, 16)}, 0.14, Enum.EasingStyle.Exponential)
-        tween(g, {Size = UDim2.fromOffset(36, 36), ImageTransparency = 0.72}, 0.14)
+        tween(t, {Size = UDim2.fromOffset(18, 18)}, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        tween(g, {Size = UDim2.fromOffset(38, 38), ImageTransparency = 0.68}, 0.16)
         if activeHandle == "min" then
             applyPair(math.min(v, api.Value[2]), api.Value[2])
         else
@@ -3052,8 +3143,8 @@ function Tab:RangeSlider(options)
         local g = activeHandle == "min" and glowMin or glowMax
         activeHandle = nil
         win._draggingControl = false
-        tween(t, {Size = UDim2.fromOffset(12, 12)}, 0.2)
-        tween(g, {Size = UDim2.fromOffset(22, 22), ImageTransparency = 0.88}, 0.2)
+        tween(t, {Size = UDim2.fromOffset(14, 14)}, 0.24, Enum.EasingStyle.Quint)
+        tween(g, {Size = UDim2.fromOffset(24, 24), ImageTransparency = 0.86}, 0.24)
         safeCall(options.OnRelease, api.Value[1], api.Value[2])
         burstSparks(t, Theme.Accent)
     end, api)
@@ -3099,13 +3190,13 @@ function Tab:Dropdown(options)
         Position = UDim2.new(1, -10, 0.5, 0),
         Size = UDim2.fromOffset(60, CHIP_HEIGHT),
         BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.22,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         ClipsDescendants = true,
         Parent = headerButton
     })
     addCorner(valueChip, UDim.new(0, CHIP_RADIUS))
-    local chipStroke = addStroke(valueChip, Color3.new(1, 1, 1), 0.35)
+    local chipStroke = addStroke(valueChip, Color3.new(1, 1, 1), 0.28)
     local valueLabel = createLabel({
         Position = UDim2.fromOffset(10, 0),
         Size = UDim2.new(1, -34, 1, 0),
@@ -3155,7 +3246,7 @@ function Tab:Dropdown(options)
         if instant then
             valueChip.Size = UDim2.fromOffset(width, CHIP_HEIGHT)
         else
-            tween(valueChip, {Size = UDim2.fromOffset(width, CHIP_HEIGHT)}, 0.2)
+            tween(valueChip, {Size = UDim2.fromOffset(width, CHIP_HEIGHT)}, 0.22)
         end
     end
     valueLabel:GetPropertyChangedSignal("TextBounds"):Connect(function()
@@ -3243,10 +3334,10 @@ function Tab:Dropdown(options)
             local isOn = selected[opt] == true
             if entry.On ~= isOn then
                 entry.On = isOn
-                tween(entry.Label, {TextColor3 = isOn and Theme.AccentText or Theme.Muted}, 0.15)
+                tween(entry.Label, {TextColor3 = isOn and Theme.AccentText or Theme.Muted}, 0.16)
                 if api.Open then
-                    tween(entry.Check, {ImageTransparency = isOn and 0 or 1}, 0.15)
-                    tween(entry.CheckScale, {Scale = isOn and 1 or 0.6}, isOn and 0.28 or 0.15, Enum.EasingStyle.Exponential)
+                    tween(entry.Check, {ImageTransparency = isOn and 0 or 1}, 0.16)
+                    tween(entry.CheckScale, {Scale = isOn and 1 or 0.6}, isOn and 0.3 or 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
                 end
             end
         end
@@ -3279,15 +3370,15 @@ function Tab:Dropdown(options)
             searchInput.Text = ""
             applyFilter()
         end
-        tween(frame, {Size = UDim2.new(1, 0, 0, open and computeOpenHeight() or baseHeight)}, 0.34, Enum.EasingStyle.Exponential)
-        tween(searchBox, {BackgroundTransparency = open and 0.22 or 1}, 0.2)
-        tween(searchStroke, {Transparency = open and 0.25 or 1}, 0.2)
+        tween(frame, {Size = UDim2.new(1, 0, 0, open and computeOpenHeight() or baseHeight)}, 0.38, Enum.EasingStyle.Quint)
+        tween(searchBox, {BackgroundTransparency = open and 0.24 or 1}, 0.2)
+        tween(searchStroke, {Transparency = open and 0.24 or 1}, 0.2)
         tween(searchInput, {TextTransparency = open and 0 or 1}, 0.2)
         chevron:Set(open)
         tween(chipStroke, {
             Color = open and Theme.StrokeHover or Color3.new(1, 1, 1),
-            Transparency = open and 0.08 or 0.35
-        }, 0.2)
+            Transparency = open and 0.08 or 0.28
+        }, 0.22)
         local function anim(entry)
             if not entry.Stroke then
                 entry.Stroke = addStroke(entry.Frame, Theme.Stroke, 1)
@@ -3296,7 +3387,7 @@ function Tab:Dropdown(options)
             tween(entry.Check, {ImageTransparency = showCheck and 0 or 1}, 0.18)
             entry.CheckScale.Scale = showCheck and 1 or 0.6
             tween(entry.Label, {TextTransparency = open and 0 or 1}, 0.18)
-            tween(entry.Stroke, {Transparency = open and 0.28 or 1}, 0.18)
+            tween(entry.Stroke, {Transparency = open and 0.26 or 1}, 0.18)
             tween(entry.Frame, {BackgroundTransparency = open and 0.28 or 1}, 0.18)
         end
         local gen = (api._openGeneration or 0) + 1
@@ -3308,7 +3399,7 @@ function Tab:Dropdown(options)
                     local e = optionEntries[o]
                     if e and e.Frame.Visible then
                         if not first then
-                            task.wait(0.022)
+                            task.wait(0.018)
                             if api._openGeneration ~= gen or not api.Open then
                                 return
                             end
@@ -3330,7 +3421,7 @@ function Tab:Dropdown(options)
                 for i = rawlen(vis), 1, -1 do
                     anim(vis[i])
                     if i > 1 then
-                        task.wait(0.012)
+                        task.wait(0.01)
                         if api._openGeneration ~= gen or api.Open then
                             return
                         end
@@ -3391,13 +3482,13 @@ function Tab:Dropdown(options)
                 tween(el, {TextColor3 = Theme.Text}, 0.14)
                 local e = optionEntries[o]
                 if e and e.Stroke then
-                    tween(e.Stroke, {Color = Theme.StrokeHover}, 0.12)
+                    tween(e.Stroke, {Color = Color3.new(1, 1, 1), Transparency = 0.08}, 0.14)
                 end
             end, function()
                 tween(el, {TextColor3 = selected[o] and Theme.AccentText or Theme.Muted}, 0.2)
                 local e = optionEntries[o]
                 if e and e.Stroke then
-                    tween(e.Stroke, {Color = Theme.Stroke}, 0.2)
+                    tween(e.Stroke, {Color = Theme.Stroke, Transparency = 0.26}, 0.22)
                 end
             end)
             bindClick(ef, function()
@@ -3478,7 +3569,7 @@ function Tab:Dropdown(options)
         searchQuery = string.lower(searchInput.Text)
         applyFilter()
         if api.Open then
-            tween(frame, {Size = UDim2.new(1, 0, 0, computeOpenHeight())}, 0.22, Enum.EasingStyle.Exponential)
+            tween(frame, {Size = UDim2.new(1, 0, 0, computeOpenHeight())}, 0.24, Enum.EasingStyle.Quint)
         end
     end)
     rebuildOptions()
@@ -3573,13 +3664,13 @@ function Tab:Input(options)
         Position = UDim2.new(1, -10, 0.5, 0),
         Size = UDim2.fromOffset(170, 30),
         BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.22,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         ClipsDescendants = true,
         Parent = frame
     })
     addCorner(field, UDim.new(0, CHIP_RADIUS))
-    local fieldStroke = addStroke(field, Color3.new(1, 1, 1), 0.35)
+    local fieldStroke = addStroke(field, Color3.new(1, 1, 1), 0.28)
     local icon = options.Icon
     if icon then
         createIcon(field, icon, Theme.Muted, UDim2.new(0, 8, 0.5, 0))
@@ -3648,7 +3739,7 @@ function Tab:Input(options)
     end)
     textBox.FocusLost:Connect(function(enterPressed)
         focused = false
-        tween(fieldStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.35}, 0.15)
+        tween(fieldStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.28}, 0.15)
         updateFieldSize(false)
         if options.Numeric and not tonumber(textBox.Text) then
             textBox.Text = ""
@@ -3693,7 +3784,7 @@ function Tab:Keybind(options)
         Position = UDim2.new(1, -10, 0.5, 0),
         Size = UDim2.fromOffset(44, CHIP_HEIGHT),
         BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.22,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         Text = "",
         AutoButtonColor = false,
@@ -3701,7 +3792,7 @@ function Tab:Keybind(options)
         Parent = frame
     })
     addCorner(chipButton, UDim.new(0, CHIP_RADIUS))
-    local chipStroke = addStroke(chipButton, Color3.new(1, 1, 1), 0.35)
+    local chipStroke = addStroke(chipButton, Color3.new(1, 1, 1), 0.28)
     local keyLabel = createLabel({
         Size = UDim2.new(1, 0, 1, 0),
         TextSize = 13,
@@ -3727,7 +3818,7 @@ function Tab:Keybind(options)
         if instant then
             chipButton.Size = UDim2.fromOffset(width, CHIP_HEIGHT)
         else
-            tween(chipButton, {Size = UDim2.fromOffset(width, CHIP_HEIGHT)}, 0.2)
+            tween(chipButton, {Size = UDim2.fromOffset(width, CHIP_HEIGHT)}, 0.22)
         end
     end
     keyLabel:GetPropertyChangedSignal("TextBounds"):Connect(function()
@@ -3737,7 +3828,7 @@ function Tab:Keybind(options)
         keyLabel.Text = api.Listening and "..." or getKeyName(api.Value)
         tween(chipStroke, {
             Color = api.Listening and Theme.Accent or Color3.new(1, 1, 1),
-            Transparency = api.Listening and 0 or 0.35
+            Transparency = api.Listening and 0 or 0.28
         }, 0.15)
         tween(keyLabel, {TextColor3 = api.Listening and Theme.AccentText or Theme.Muted}, 0.15)
     end
@@ -3851,8 +3942,8 @@ function Tab:ColorPicker(options)
         BorderSizePixel = 0,
         Parent = headerButton
     })
-    addCorner(swatch, UDim.new(0, 6))
-    addStroke(swatch, Color3.new(1, 1, 1), 0.25)
+    addCorner(swatch, UDim.new(0, 7))
+    addStroke(swatch, Color3.new(1, 1, 1), 0.22)
     local chevron = createChevron(headerButton, 1, -12)
     local pickerHolder = create("Frame", {
         Position = UDim2.fromOffset(14, rowHeight + 2),
@@ -3870,7 +3961,7 @@ function Tab:ColorPicker(options)
         ClipsDescendants = true,
         Parent = pickerHolder
     })
-    addCorner(saturationArea, UDim.new(0, 6))
+    addCorner(saturationArea, UDim.new(0, 8))
     local saturationGradient = create("UIGradient", {
         Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(1, 0, 0)),
         Parent = saturationArea
@@ -3904,7 +3995,7 @@ function Tab:ColorPicker(options)
         AutoButtonColor = false,
         Parent = pickerHolder
     })
-    addCorner(hueBar, UDim.new(0, 6))
+    addCorner(hueBar, UDim.new(0, 7))
     create("UIGradient", {
         Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
@@ -3933,12 +4024,12 @@ function Tab:ColorPicker(options)
         Position = UDim2.fromOffset(6, 122),
         Size = UDim2.fromOffset(118, 28),
         BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.22,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         Parent = pickerHolder
     })
     addCorner(hexField, UDim.new(0, CHIP_RADIUS))
-    local hexStroke = addStroke(hexField, Color3.new(1, 1, 1), 0.35)
+    local hexStroke = addStroke(hexField, Color3.new(1, 1, 1), 0.28)
     local hexInput = create("TextBox", {
         Position = UDim2.fromOffset(14, 0),
         Size = UDim2.new(1, -24, 1, 0),
@@ -4011,12 +4102,12 @@ function Tab:ColorPicker(options)
     end
     local function setOpen(open)
         api.Open = open
-        tween(frame, {Size = UDim2.new(1, 0, 0, open and rowHeight + 168 or rowHeight)}, 0.36, Enum.EasingStyle.Exponential)
+        tween(frame, {Size = UDim2.new(1, 0, 0, open and rowHeight + 168 or rowHeight)}, 0.38, Enum.EasingStyle.Quint)
         chevron:Set(open)
         if open then
             pickerHolder.Visible = true
         else
-            task.delay(0.36, function()
+            task.delay(0.38, function()
                 if not api.Open then
                     pickerHolder.Visible = false
                 end
@@ -4042,7 +4133,7 @@ function Tab:ColorPicker(options)
         if isPointerPress(input) and not win._showingSettings and not win._transitioning then
             activeDrag = "sv"
             win._draggingControl = true
-            tween(areaCursor, {Size = UDim2.fromOffset(14, 14)}, 0.14, Enum.EasingStyle.Exponential)
+            tween(areaCursor, {Size = UDim2.fromOffset(14, 14)}, 0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
             pickSV(win:GetFacePointer())
         end
     end)
@@ -4050,7 +4141,7 @@ function Tab:ColorPicker(options)
         if isPointerPress(input) and not win._showingSettings and not win._transitioning then
             activeDrag = "hue"
             win._draggingControl = true
-            tween(hueCursor, {Size = UDim2.fromOffset(20, 7)}, 0.14, Enum.EasingStyle.Exponential)
+            tween(hueCursor, {Size = UDim2.fromOffset(20, 7)}, 0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
             pickH(win:GetFacePointer())
         end
     end)
@@ -4069,15 +4160,15 @@ function Tab:ColorPicker(options)
         if activeDrag and isPointerPress(input) then
             activeDrag = nil
             win._draggingControl = false
-            tween(areaCursor, {Size = UDim2.fromOffset(10, 10)}, 0.2)
-            tween(hueCursor, {Size = UDim2.fromOffset(18, 5)}, 0.2)
+            tween(areaCursor, {Size = UDim2.fromOffset(10, 10)}, 0.22)
+            tween(hueCursor, {Size = UDim2.fromOffset(18, 5)}, 0.22)
         end
     end, api)
     hexInput.Focused:Connect(function()
         tween(hexStroke, {Color = Theme.Accent, Transparency = 0}, 0.15)
     end)
     hexInput.FocusLost:Connect(function()
-        tween(hexStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.35}, 0.15)
+        tween(hexStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.28}, 0.15)
         local r, g, b = hexInput.Text:match(HEX_PATTERN)
         if r then
             api:Set(Color3.fromRGB(tonumber(r, 16), tonumber(g, 16), tonumber(b, 16)))
@@ -4114,12 +4205,12 @@ function Tab:Stepper(options)
         Size = UDim2.fromOffset(0, CHIP_HEIGHT),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.22,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         Parent = frame
     })
     addCorner(box, UDim.new(0, CHIP_RADIUS))
-    local boxStroke = addStroke(box, Color3.new(1, 1, 1), 0.35)
+    local boxStroke = addStroke(box, Color3.new(1, 1, 1), 0.28)
     create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         SortOrder = Enum.SortOrder.LayoutOrder,
@@ -4193,7 +4284,7 @@ function Tab:Stepper(options)
         nudging = false
         tween(boxStroke, {Color = Theme.StrokeHover, Transparency = 0.08}, 0.08)
         task.delay(0.12, function()
-            tween(boxStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.35}, 0.2)
+            tween(boxStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.28}, 0.2)
         end)
     end
     local function bindRep(b, d)
@@ -4271,9 +4362,9 @@ function Tab:Progress(options)
     })
     local track = create("Frame", {
         Position = UDim2.new(0, 14, 1, -17),
-        Size = UDim2.new(1, -28, 0, 5),
+        Size = UDim2.new(1, -28, 0, 6),
         BackgroundColor3 = Theme.Track,
-        BackgroundTransparency = 0.2,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         Parent = frame
     })
@@ -4289,7 +4380,7 @@ function Tab:Progress(options)
     local api = {Value = math.clamp(options.Default or 0, 0, 1)}
     local formatter = options.Format
     local function refresh(d)
-        tween(fill, {Size = UDim2.new(api.Value, 0, 1, 0)}, d, Enum.EasingStyle.Exponential)
+        tween(fill, {Size = UDim2.new(api.Value, 0, 1, 0)}, d, Enum.EasingStyle.Quint)
         valL.Text = type(formatter) == "function" and tostring(formatter(api.Value)) or string.format("%d%%", math.floor(api.Value * 100 + 0.5))
     end
     function api:Set(v, silent)
@@ -4298,7 +4389,7 @@ function Tab:Progress(options)
             return
         end
         api.Value = v
-        refresh(0.36)
+        refresh(0.38)
         if not silent then
             safeCall(options.Callback, v)
         end
@@ -4585,43 +4676,56 @@ local function buildGlassAtmosphere(parent, window)
     local nebulaA = create("ImageLabel", {
         Name = "NebulaAuroraA",
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.18, 0.22),
-        Size = UDim2.fromOffset(480, 380),
+        Position = UDim2.fromScale(0.16, 0.18),
+        Size = UDim2.fromOffset(520, 420),
         BackgroundTransparency = 1,
         Image = Assets.Glow,
         ImageColor3 = rgb(255, 255, 255),
-        ImageTransparency = 0.82,
+        ImageTransparency = 0.78,
         ZIndex = 0,
         Parent = parent
     })
     local nebulaB = create("ImageLabel", {
         Name = "NebulaAuroraB",
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.84, 0.78),
-        Size = UDim2.fromOffset(440, 360),
+        Position = UDim2.fromScale(0.86, 0.8),
+        Size = UDim2.fromOffset(480, 380),
         BackgroundTransparency = 1,
         Image = Assets.Glow,
-        ImageColor3 = rgb(196, 196, 204),
-        ImageTransparency = 0.86,
+        ImageColor3 = rgb(208, 218, 234),
+        ImageTransparency = 0.84,
         ZIndex = 0,
         Parent = parent
     })
-    loopTween(nebulaA, {Position = UDim2.fromScale(0.32, 0.3), ImageTransparency = 0.9}, 9.5)
-    loopTween(nebulaB, {Position = UDim2.fromScale(0.7, 0.68), ImageTransparency = 0.92}, 11.5)
+    local causticC = create("ImageLabel", {
+        Name = "CausticBloom",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.72, 0.24),
+        Size = UDim2.fromOffset(380, 320),
+        BackgroundTransparency = 1,
+        Image = Assets.Glow,
+        ImageColor3 = rgb(238, 232, 238),
+        ImageTransparency = 0.88,
+        ZIndex = 0,
+        Parent = parent
+    })
+    loopTween(nebulaA, {Position = UDim2.fromScale(0.3, 0.28), ImageTransparency = 0.86}, 9.5)
+    loopTween(nebulaB, {Position = UDim2.fromScale(0.72, 0.68), ImageTransparency = 0.9}, 11.5)
+    loopTween(causticC, {Position = UDim2.fromScale(0.58, 0.36), ImageTransparency = 0.93}, 13.0)
     local sheenBand = createGlassSheenBand(parent, 0)
-    local grain = createGlassGrain(parent, 0.92, 0)
+    local grain = createGlassGrain(parent, 0.94, 0)
     local motes = create("Frame", {Name = "Motes", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 0, Parent = parent})
-    createLightMote(motes, UDim2.new(0.18, 0, 0.14, 0), 32, Color3.new(1, 1, 1), 0)
-    createLightMote(motes, UDim2.new(0.84, 0, 0.82, 0), 40, rgb(222, 222, 228), 1.2)
+    createLightMote(motes, UDim2.new(0.18, 0, 0.14, 0), 34, Color3.new(1, 1, 1), 0)
+    createLightMote(motes, UDim2.new(0.84, 0, 0.82, 0), 42, rgb(220, 228, 242), 1.4)
     local glarePrimary = create("ImageLabel", {
         Name = "GlassGlarePrimary",
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.24, 0.16),
-        Size = UDim2.fromOffset(440, 360),
+        Size = UDim2.fromOffset(480, 390),
         BackgroundTransparency = 1,
         Image = Assets.Glow,
         ImageColor3 = Color3.new(1, 1, 1),
-        ImageTransparency = 0.64,
+        ImageTransparency = 0.62,
         ZIndex = 0,
         Parent = parent
     })
@@ -4629,11 +4733,11 @@ local function buildGlassAtmosphere(parent, window)
         Name = "GlassGlareSecondary",
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.8, 0.84),
-        Size = UDim2.fromOffset(360, 280),
+        Size = UDim2.fromOffset(390, 310),
         BackgroundTransparency = 1,
         Image = Assets.Glow,
-        ImageColor3 = rgb(228, 228, 232),
-        ImageTransparency = 0.8,
+        ImageColor3 = rgb(224, 232, 246),
+        ImageTransparency = 0.78,
         ZIndex = 0,
         Parent = parent
     })
@@ -4646,27 +4750,29 @@ local function buildGlassAtmosphere(parent, window)
         Parent = parent
     })
     local innerCorner = addCorner(innerRim, UDim.new(0, BODY_RADIUS - 1))
-    local innerStroke = addStroke(innerRim, Color3.new(1, 1, 1), 0.3, 1)
+    local innerStroke = addStroke(innerRim, Color3.new(1, 1, 1), 0.24, 1)
     local innerGrad = create("UIGradient", {
         Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-            ColorSequenceKeypoint.new(0.45, rgb(212, 212, 218)),
-            ColorSequenceKeypoint.new(0.75, Color3.new(1, 1, 1)),
-            ColorSequenceKeypoint.new(1, rgb(202, 202, 208))
+            ColorSequenceKeypoint.new(0.32, rgb(216, 228, 244)),
+            ColorSequenceKeypoint.new(0.6, Color3.new(1, 1, 1)),
+            ColorSequenceKeypoint.new(1, rgb(236, 228, 236))
         }),
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.08),
-            NumberSequenceKeypoint.new(0.5, 0.64),
-            NumberSequenceKeypoint.new(1, 0.16)
+            NumberSequenceKeypoint.new(0, 0.04),
+            NumberSequenceKeypoint.new(0.45, 0.62),
+            NumberSequenceKeypoint.new(0.75, 0.28),
+            NumberSequenceKeypoint.new(1, 0.1)
         }),
-        Rotation = 120,
+        Rotation = 128,
         Parent = innerStroke
     })
-    local topBevel = createGlassTopEdge(parent, 4, 0.12)
+    local topBevel = createGlassTopEdge(parent, 4, 0.06)
+    local bottomBevel = createGlassBottomEdge(parent, 4, 0.38)
     local bevelGlint = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0),
         Position = UDim2.fromScale(-0.1, 0),
-        Size = UDim2.new(0, 96, 1, 0),
+        Size = UDim2.new(0, 124, 1, 0),
         BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
         ZIndex = 5,
@@ -4680,7 +4786,7 @@ local function buildGlassAtmosphere(parent, window)
         }),
         Parent = bevelGlint
     })
-    loopTween(bevelGlint, {Position = UDim2.fromScale(1.1, 0)}, 4.8)
+    loopTween(bevelGlint, {Position = UDim2.fromScale(1.1, 0)}, 4.4)
     local portalLayer = create("Frame", {Name = "PortalFX", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 90, Parent = parent})
     return {
         BgImage = bgImage,
@@ -4688,6 +4794,7 @@ local function buildGlassAtmosphere(parent, window)
         BaseGradient = baseGradient,
         NebulaA = nebulaA,
         NebulaB = nebulaB,
+        CausticC = causticC,
         SheenBand = sheenBand,
         Grain = grain,
         Motes = motes,
@@ -4697,16 +4804,17 @@ local function buildGlassAtmosphere(parent, window)
         InnerStroke = innerStroke,
         InnerCorner = innerCorner,
         TopBevel = topBevel,
+        BottomBevel = bottomBevel,
         BevelGlint = bevelGlint,
         PortalLayer = portalLayer
     }
 end
 
 local function normalizeMode3D(mode)
-    if mode == "Flat 2D" then
-        return "Flat 2D"
+    if mode == "Mouse Tilt (from 3D)" then
+        return "Mouse Tilt (from 3D)"
     end
-    return "Mouse Tilt (from 3D)"
+    return "Flat 2D"
 end
 
 local function getPrefsPath()
@@ -4759,14 +4867,14 @@ Library.Window = function(_, options)
         State = "Open",
         Keybind = toggleKey,
         LiquidGlass = options.LiquidGlass ~= false,
-        GlassOpacity = math.clamp(tonumber(options.GlassOpacity) or 0.34, 0, 0.72),
+        GlassOpacity = math.clamp(tonumber(options.GlassOpacity) or 0.42, 0, 0.72),
         BgOpacity = math.clamp(tonumber(options.BackgroundOpacity) or 0.85, 0, 1),
         BgScaleType = Enum.ScaleType.Stretch,
         BgScaleName = "Stretch",
         BgSource = "",
         HasCustomBg = false,
         AccentName = "Obsidian",
-        Mode3D = normalizeMode3D(options.Mode3D or (isTouch and "Flat 2D" or "Mouse Tilt (from 3D)")),
+        Mode3D = normalizeMode3D(options.Mode3D or "Flat 2D"),
         TiltStrength = math.clamp(tonumber(options.TiltStrength) or 1, 0, 2),
         UserScale = math.clamp(tonumber(options.UserScale) or 1, 0.7, 1.25),
         FeatureHUDEnabled = options.FeatureHUD == true,
@@ -4782,6 +4890,9 @@ Library.Window = function(_, options)
         _tiltYaw = 0,
         _hoverLift = 0,
         _bgToken = 0,
+        _indY = nil,
+        _indVel = 0,
+        _indTargetY = nil,
         _glassCards = {},
         _settingsSync = {},
         _connections = {},
@@ -4804,7 +4915,8 @@ Library.Window = function(_, options)
         end
     end
     local dispatchRender = dispatch("Render")
-    table.insert(window._connections, RunService.RenderStepped:Connect(function(dt)
+    table.insert(window._connections, RunService.RenderStepped:Connect(function(rawDt)
+        local dt = math.min(rawDt, 0.05)
         dispatchRender(dt)
         for _, step in ipairs(window._frameSteps) do
             step(dt)
@@ -4836,7 +4948,7 @@ Library.Window = function(_, options)
     window._defaultSize = windowSize
     local rootScale = create("UIScale", {Parent = root})
     window.Scale = rootScale
-    local shadow = createShadow(root, 24, 0.76)
+    local shadow = createShadow(root, 30, 0.85, 0, 6)
     shadow.Visible = false
     window.Shadow = shadow
 
@@ -4851,15 +4963,15 @@ Library.Window = function(_, options)
     window.Body = body
     window._frontScale = create("UIScale", {Name = "PortalScale", Scale = 1, Parent = body})
     window._bodyCorner = addCorner(body, UDim.new(0, BODY_RADIUS))
-    window.BodyStroke = addStroke(body, Color3.new(1, 1, 1), 0.08, 1.5)
-    window.BodyStrokeGradient = addFresnelGradient(window.BodyStroke, 42, 0.04, 0.52)
+    window.BodyStroke = addStroke(body, Color3.new(1, 1, 1), 0.06, 1.6)
+    window.BodyStrokeGradient = addFresnelGradient(window.BodyStroke, 42, 0.02, 0.56)
     window._frontAtmo = buildGlassAtmosphere(body, window)
 
     local sidebar = create("Frame", {
         Name = "Sidebar",
         Size = UDim2.new(0, 178, 1, 0),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = window.LiquidGlass and 0.62 or 0.3,
+        BackgroundTransparency = window.LiquidGlass and 0.68 or 0.3,
         BorderSizePixel = 0,
         ZIndex = 1,
         Parent = body
@@ -4869,7 +4981,7 @@ Library.Window = function(_, options)
         Position = UDim2.new(0, 178, 0, 0),
         Size = UDim2.new(0, 1, 1, 0),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.44,
+        BackgroundTransparency = 0.52,
         BorderSizePixel = 0,
         ZIndex = 2,
         Parent = body
@@ -4884,8 +4996,8 @@ Library.Window = function(_, options)
         Parent = header
     })
     window._logoBadge = logoBadge
-    addCorner(logoBadge, UDim.new(0, 13))
-    addStroke(logoBadge, Color3.new(1, 1, 1), 0.55, 1.2)
+    addCorner(logoBadge, UDim.new(0, 14))
+    addStroke(logoBadge, Color3.new(1, 1, 1), 0.45, 1.2)
     local logoHolder = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
@@ -4914,7 +5026,7 @@ Library.Window = function(_, options)
     window._subtitleLabel = createLabel({
         Position = UDim2.fromOffset(70, 42),
         Size = UDim2.new(1, -78, 0, 14),
-        Text = options.Subtitle or "nebula interface",
+        Text = options.Subtitle or "liquid glass interface",
         TextSize = 12,
         FontFace = Fonts.Regular,
         TextColor3 = Theme.Muted,
@@ -4948,15 +5060,16 @@ Library.Window = function(_, options)
         ZIndex = 0,
         Parent = sidebar
     })
-    addCorner(indicator, UDim.new(0, 12))
-    window._indicatorGradient = addGradient(indicator, Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.14), Theme.Accent, 90)
-    addStroke(indicator, Color3.new(1, 1, 1), 0.62, 1.2)
+    addCorner(indicator, UDim.new(0, 13))
+    window._indicatorGradient = addGradient(indicator, Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.16), Theme.Accent, 90)
+    addStroke(indicator, Color3.new(1, 1, 1), 0.5, 1.2)
+    createGlassTopEdge(indicator, 1, 0.28)
     local activeRail = create("Frame", {
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 0, 0.5, 0),
         Size = UDim2.fromOffset(3, 18),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.12,
+        BackgroundTransparency = 0.1,
         BorderSizePixel = 0,
         ZIndex = 1,
         Parent = indicator
@@ -4964,16 +5077,39 @@ Library.Window = function(_, options)
     addCorner(activeRail, UDim.new(1, 0))
     window.Indicator = indicator
     local lastCanvasY = tabList.CanvasPosition.Y
-    table.insert(window._frameSteps, function()
+    table.insert(window._frameSteps, function(dt)
         local cy = tabList.CanvasPosition.Y
-        if cy == lastCanvasY or not window.CurrentTab or not window._introDone then
+        if cy ~= lastCanvasY and window.CurrentTab and window._introDone then
+            lastCanvasY = cy
+            local iy = window:_indicatorY(window.CurrentTab)
+            local sc = window._in3D and 1 or math.max(window.Scale.Scale, 0.01)
+            indicator.Visible = iy > tabList.Position.Y.Offset and iy < tabList.Position.Y.Offset + tabList.AbsoluteSize.Y / sc
+            window._indY = iy
+            window._indTargetY = nil
+            window._indVel = 0
+            indicator.Position = UDim2.fromOffset(14, iy)
+            indicator.Size = UDim2.fromOffset(150, 38)
             return
         end
-        lastCanvasY = cy
-        local iy = window:_indicatorY(window.CurrentTab)
-        local sc = window._in3D and 1 or math.max(window.Scale.Scale, 0.01)
-        indicator.Visible = iy > tabList.Position.Y.Offset and iy < tabList.Position.Y.Offset + tabList.AbsoluteSize.Y / sc
-        indicator.Position = UDim2.fromOffset(14, iy)
+        if window._indTargetY ~= nil and indicator.Visible and not window._destroyed then
+            if window._indY == nil then
+                window._indY = window._indTargetY
+                window._indVel = 0
+            end
+            local diff = window._indTargetY - window._indY
+            window._indVel = (window._indVel + diff * 340 * dt) * math.exp(-24 * dt)
+            window._indY += window._indVel * dt
+            local stretch = math.clamp(math.abs(window._indVel) * 0.02, 0, 12)
+            indicator.Position = UDim2.fromOffset(14 + stretch * 0.18, window._indY)
+            indicator.Size = UDim2.fromOffset(150 - stretch * 0.36, 38 + stretch)
+            if math.abs(diff) < 0.08 and math.abs(window._indVel) < 0.5 then
+                window._indY = window._indTargetY
+                window._indTargetY = nil
+                window._indVel = 0
+                indicator.Position = UDim2.fromOffset(14, window._indY)
+                indicator.Size = UDim2.fromOffset(150, 38)
+            end
+        end
     end)
 
     local footer = create("Frame", {Position = UDim2.new(0, 18, 1, -38), Size = UDim2.new(1, -36, 0, 22), BackgroundTransparency = 1, Parent = sidebar})
@@ -4981,12 +5117,12 @@ Library.Window = function(_, options)
         Size = UDim2.fromOffset(0, 22),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundColor3 = Theme.Card,
-        BackgroundTransparency = 0.2,
+        BackgroundTransparency = 0.22,
         BorderSizePixel = 0,
         Parent = footer
     })
-    addCorner(keyChip, UDim.new(0, 6))
-    addStroke(keyChip, Color3.new(1, 1, 1), 0.3)
+    addCorner(keyChip, UDim.new(0, 7))
+    addStroke(keyChip, Color3.new(1, 1, 1), 0.25)
     addPadding(keyChip, 8, 8)
     window._keyChipLabel = createLabel({
         Size = UDim2.new(0, 0, 1, 0),
@@ -5057,14 +5193,14 @@ Library.Window = function(_, options)
             Position = UDim2.new(1, ox, 0, 31),
             Size = UDim2.fromOffset(34, 34),
             BackgroundColor3 = Theme.Card,
-            BackgroundTransparency = 0.26,
+            BackgroundTransparency = 0.28,
             Text = "",
             AutoButtonColor = false,
             ZIndex = 10,
             Parent = content
         })
         addCorner(b, UDim.new(1, 0))
-        local s = addStroke(b, Color3.new(1, 1, 1), 0.3, 1.2)
+        local s = addStroke(b, Color3.new(1, 1, 1), 0.24, 1.2)
         attachPressFeedback(b)
         return b, s
     end
@@ -5083,13 +5219,13 @@ Library.Window = function(_, options)
         Parent = closeButton
     })
     bindHover(closeButton, function()
-        tween(closeButton, {BackgroundTransparency = 0.06}, 0.14)
-        tween(closeStroke, {Color = Theme.StrokeHover, Transparency = 0}, 0.14)
+        tween(closeButton, {BackgroundTransparency = 0.08}, 0.14)
+        tween(closeStroke, {Color = Color3.new(1, 1, 1), Transparency = 0}, 0.14)
         tween(closeLabel, {TextColor3 = Theme.Error}, 0.14)
     end, function()
-        tween(closeButton, {BackgroundTransparency = 0.26}, 0.22)
-        tween(closeStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.3}, 0.22)
-        tween(closeLabel, {TextColor3 = Theme.Muted}, 0.22)
+        tween(closeButton, {BackgroundTransparency = 0.28}, 0.24)
+        tween(closeStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.24}, 0.24)
+        tween(closeLabel, {TextColor3 = Theme.Muted}, 0.24)
     end)
     bindClick(closeButton, function()
         window:Toggle(false)
@@ -5102,15 +5238,15 @@ Library.Window = function(_, options)
     local minimizeButton, minimizeStroke = createHeaderButton(-54)
     local minimizeCaret = createCaret(minimizeButton, Theme.Muted, 16, 11)
     bindHover(minimizeButton, function()
-        tween(minimizeButton, {BackgroundTransparency = 0.06}, 0.14)
-        tween(minimizeStroke, {Color = Theme.StrokeHover, Transparency = 0}, 0.14)
+        tween(minimizeButton, {BackgroundTransparency = 0.08}, 0.14)
+        tween(minimizeStroke, {Color = Color3.new(1, 1, 1), Transparency = 0}, 0.14)
         minimizeCaret:SetColor(Theme.Accent, 0.14)
         tween(minimizeCaret.Holder, {Position = UDim2.new(0.5, 0, 0.5, -2)}, 0.14)
     end, function()
-        tween(minimizeButton, {BackgroundTransparency = 0.26}, 0.22)
-        tween(minimizeStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.3}, 0.22)
-        minimizeCaret:SetColor(Theme.Muted, 0.22)
-        tween(minimizeCaret.Holder, {Position = UDim2.fromScale(0.5, 0.5)}, 0.22)
+        tween(minimizeButton, {BackgroundTransparency = 0.28}, 0.24)
+        tween(minimizeStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.24}, 0.24)
+        minimizeCaret:SetColor(Theme.Muted, 0.24)
+        tween(minimizeCaret.Holder, {Position = UDim2.fromScale(0.5, 0.5)}, 0.24)
     end)
     bindClick(minimizeButton, function()
         window:Collapse(true)
@@ -5135,21 +5271,21 @@ Library.Window = function(_, options)
         tween(cursorIcon, {ImageColor3 = active and Theme.Accent or Theme.Muted}, 0.2)
         tween(cursorStroke, {
             Color = active and Theme.Accent or Color3.new(1, 1, 1),
-            Transparency = active and 0.06 or 0.3
+            Transparency = active and 0.06 or 0.24
         }, 0.2)
         if window._settingsSync.CloudCursor then
             window._settingsSync.CloudCursor(active)
         end
     end
     bindHover(cursorButton, function()
-        tween(cursorButton, {BackgroundTransparency = 0.06}, 0.14)
-        tween(cursorStroke, {Color = Theme.StrokeHover, Transparency = 0}, 0.14)
+        tween(cursorButton, {BackgroundTransparency = 0.08}, 0.14)
+        tween(cursorStroke, {Color = Color3.new(1, 1, 1), Transparency = 0}, 0.14)
     end, function()
-        tween(cursorButton, {BackgroundTransparency = 0.26}, 0.22)
+        tween(cursorButton, {BackgroundTransparency = 0.28}, 0.24)
         tween(cursorStroke, {
             Color = window.CloudCursorEnabled and Theme.Accent or Color3.new(1, 1, 1),
-            Transparency = window.CloudCursorEnabled and 0.06 or 0.3
-        }, 0.22)
+            Transparency = window.CloudCursorEnabled and 0.06 or 0.24
+        }, 0.24)
     end)
     bindClick(cursorButton, function()
         playSound("Click")
@@ -5193,16 +5329,16 @@ Library.Window = function(_, options)
     end
     window._settingsIcon = settingsIcon
     bindHover(settingsButton, function()
-        tween(settingsButton, {BackgroundTransparency = 0.06}, 0.14)
-        tween(settingsStroke, {Color = Theme.StrokeHover, Transparency = 0}, 0.14)
+        tween(settingsButton, {BackgroundTransparency = 0.08}, 0.14)
+        tween(settingsStroke, {Color = Color3.new(1, 1, 1), Transparency = 0}, 0.14)
         if settingsIcon then
-            tween(settingsIcon, {ImageColor3 = Theme.Accent, Rotation = 90}, 0.38, Enum.EasingStyle.Exponential)
+            tween(settingsIcon, {ImageColor3 = Theme.Accent, Rotation = 90}, 0.4, Enum.EasingStyle.Quint)
         end
     end, function()
-        tween(settingsButton, {BackgroundTransparency = 0.26}, 0.22)
-        tween(settingsStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.3}, 0.22)
+        tween(settingsButton, {BackgroundTransparency = 0.28}, 0.24)
+        tween(settingsStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.24}, 0.24)
         if settingsIcon then
-            tween(settingsIcon, {ImageColor3 = Theme.Muted, Rotation = 0}, 0.38, Enum.EasingStyle.Exponential)
+            tween(settingsIcon, {ImageColor3 = Theme.Muted, Rotation = 0}, 0.4, Enum.EasingStyle.Quint)
         end
     end)
     bindClick(settingsButton, function()
@@ -5227,7 +5363,7 @@ Library.Window = function(_, options)
     })
     window._dockTrack = dockTrack
     addCorner(dockTrack, UDim.new(1, 0))
-    addStroke(dockTrack, Color3.new(1, 1, 1), 0.35, 1.3)
+    addStroke(dockTrack, Color3.new(1, 1, 1), 0.3, 1.3)
     local dockKnob = create("Frame", {
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 26, 0.5, 0),
@@ -5277,7 +5413,7 @@ Library.Window = function(_, options)
     end)
 
     local function layoutHeaderButtons(instant)
-        local dur = instant and 0 or 0.32
+        local dur = instant and 0 or 0.34
         local x = -14
         local gap = 6
         local function place(btn, w, extra)
@@ -5285,7 +5421,7 @@ Library.Window = function(_, options)
             if dur <= 0 then
                 btn.Position = pos
             else
-                tween(btn, {Position = pos}, dur, Enum.EasingStyle.Exponential)
+                tween(btn, {Position = pos}, dur, Enum.EasingStyle.Quint)
             end
             x -= (w + gap + (extra or 0))
         end
@@ -5310,9 +5446,9 @@ Library.Window = function(_, options)
     end
     window._layoutHeaderButtons = layoutHeaderButtons
     window._collapseUiSet = function(enabled, instant)
-        local d = instant and 0 or 0.28
+        local d = instant and 0 or 0.3
         tween(dockTrack, {BackgroundColor3 = enabled and Theme.Accent or Theme.Track}, d)
-        tween(dockKnob, {Position = enabled and UDim2.new(0, 26, 0.5, 0) or UDim2.new(0, 4, 0.5, 0)}, d, Enum.EasingStyle.Exponential)
+        tween(dockKnob, {Position = enabled and UDim2.new(0, 26, 0.5, 0) or UDim2.new(0, 4, 0.5, 0)}, d, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
         tween(dockDot, {BackgroundColor3 = enabled and Theme.Accent or Theme.Muted}, d)
         minimizeButton.Visible = enabled
         layoutHeaderButtons(instant)
@@ -5330,17 +5466,17 @@ Library.Window = function(_, options)
         Name = "Notifications",
         AnchorPoint = Vector2.new(1, 1),
         Position = UDim2.new(1, -20, 1, -20),
-        Size = UDim2.new(0, 280, 1, -40),
+        Size = UDim2.new(0, 298, 1, -40),
         BackgroundTransparency = 1,
         Parent = gui
     })
     table.insert(window._connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-        notifyHolder.Size = UDim2.new(0, math.min(280, gui.AbsoluteSize.X - 40), 1, -40)
+        notifyHolder.Size = UDim2.new(0, math.min(298, gui.AbsoluteSize.X - 40), 1, -40)
     end))
     create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
         VerticalAlignment = Enum.VerticalAlignment.Bottom,
-        Padding = UDim.new(0, 4),
+        Padding = UDim.new(0, 8),
         Parent = notifyHolder
     })
     window.NotifyHolder = notifyHolder
@@ -5481,19 +5617,21 @@ function Window:_createFeatureHUD(options)
         Size = UDim2.fromOffset(isTouch and 172 or 188, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundColor3 = Theme.GlassTint,
-        BackgroundTransparency = 0.24,
+        BackgroundTransparency = 0.28,
         BorderSizePixel = 0,
         GroupTransparency = 1,
         Visible = false,
         ZIndex = 36,
         Parent = self.Gui
     })
-    addCorner(hud, UDim.new(0, 12))
-    local hudStroke = addStroke(hud, Color3.new(1, 1, 1), 0.14, 1.3)
-    addFresnelGradient(hudStroke, 42, 0.06, 0.54)
+    addCorner(hud, UDim.new(0, 14))
+    local hudStroke = addStroke(hud, Color3.new(1, 1, 1), 0.1, 1.4)
+    addFresnelGradient(hudStroke, 42, 0.04, 0.56)
     createGlassBackdropBase(hud, -1, 1)
-    createGlassGrain(hud, 0.93, 0)
-    createGlassTopEdge(hud, 3, 0.14)
+    createGlassSheenBand(hud, 0)
+    createGlassGrain(hud, 0.94, 0)
+    createGlassTopEdge(hud, 3, 0.08)
+    createGlassBottomEdge(hud, 3, 0.44)
 
     local inner = create("Frame", {
         Size = UDim2.new(1, 0, 0, 0),
@@ -5595,7 +5733,7 @@ function Window:_createFeatureHUD(options)
     self._hudEmpty = emptyLbl
     if self.FeatureHUDEnabled then
         hud.Visible = true
-        tween(hud, {GroupTransparency = 0}, 0.28)
+        tween(hud, {GroupTransparency = 0}, 0.3)
     end
 end
 
@@ -5634,13 +5772,13 @@ function Window:RefreshFeatureHUD()
         local row = create("Frame", {
             Size = UDim2.new(1, 0, 0, 22),
             BackgroundColor3 = Theme.Card,
-            BackgroundTransparency = item.Active and 0.16 or 0.42,
+            BackgroundTransparency = item.Active and 0.18 or 0.44,
             BorderSizePixel = 0,
             LayoutOrder = idx,
             Parent = self._hudList
         })
-        addCorner(row, UDim.new(0, 6))
-        addStroke(row, Color3.new(1, 1, 1), item.Active and 0.3 or 0.55)
+        addCorner(row, UDim.new(0, 7))
+        addStroke(row, Color3.new(1, 1, 1), item.Active and 0.24 or 0.5)
         createLabel({
             Position = UDim2.fromOffset(7, 0),
             Size = UDim2.new(1, -48, 1, 0),
@@ -5689,10 +5827,10 @@ function Window:SetFeatureHUD(enabled)
     if self.FeatureHUDEnabled then
         safeRefreshHUD(self)
         self._hud.Visible = true
-        tween(self._hud, {GroupTransparency = 0}, 0.28, Enum.EasingStyle.Exponential)
+        tween(self._hud, {GroupTransparency = 0}, 0.3, Enum.EasingStyle.Quint)
     else
-        tween(self._hud, {GroupTransparency = 1}, 0.2)
-        task.delay(0.22, function()
+        tween(self._hud, {GroupTransparency = 1}, 0.22)
+        task.delay(0.24, function()
             if not self.FeatureHUDEnabled and self._hud then
                 self._hud.Visible = false
             end
@@ -5719,11 +5857,18 @@ function Window:_syncShadowVisibility()
     if not self.Shadow then
         return
     end
-    local show = (not self._in3D) and (not self.LiquidGlass) and (not self.HasCustomBg) and self.Open and (not self._animatingHide)
+    local show = (not self._in3D) and (not (not self.LiquidGlass and self.HasCustomBg)) and self.Open and (not self._animatingHide)
     self.Shadow.Visible = show
     if show then
-        self.Shadow.Position = UDim2.fromOffset(-24, -24)
-        self.Shadow.ImageTransparency = 0.76
+        if self.LiquidGlass then
+            self.Shadow.Position = UDim2.fromOffset(-30, -24)
+            self.Shadow.Size = UDim2.new(1, 60, 1, 60)
+            self.Shadow.ImageTransparency = 0.85
+        else
+            self.Shadow.Position = UDim2.fromOffset(-28, -22)
+            self.Shadow.Size = UDim2.new(1, 56, 1, 56)
+            self.Shadow.ImageTransparency = 0.72
+        end
     end
 end
 
@@ -5818,15 +5963,15 @@ function Window:_ensure3DRig()
         local rim = create("Frame", {
             Size = UDim2.fromScale(1, 1),
             BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = 0.22,
+            BackgroundTransparency = 0.2,
             BorderSizePixel = 0,
             Parent = eg
         })
         create("UIGradient", {
             Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, rgb(252, 252, 254)),
-                ColorSequenceKeypoint.new(0.45, rgb(206, 206, 212)),
-                ColorSequenceKeypoint.new(1, rgb(252, 252, 254))
+                ColorSequenceKeypoint.new(0, rgb(252, 253, 255)),
+                ColorSequenceKeypoint.new(0.45, rgb(210, 218, 232)),
+                ColorSequenceKeypoint.new(1, rgb(252, 253, 255))
             }),
             Rotation = h and 0 or 90,
             Parent = rim
@@ -5924,11 +6069,31 @@ function Window:_enableLive3DStep()
         elseif not want and self._in3D then
             self:_exitLive3D()
         end
-        if not self._in3D then
-            return
-        end
         local activeAtmo = self._showingSettings and self._backAtmo or self._frontAtmo
         local activeGrad = self._showingSettings and self.SettingsStrokeGradient or self.BodyStrokeGradient
+        if not self._in3D then
+            if self.LiquidGlass and effectsEnabled then
+                local pointer = getPointerPosition()
+                local vp = camera and camera.ViewportSize or self.Gui.AbsoluteSize
+                local centerPx = self._centerPx or (vp * 0.5)
+                local halfW = math.max((self.Root.Size.X.Offset * (self._fitScale or 1)) * 0.5, 100)
+                local halfH = math.max((self.Root.Size.Y.Offset * (self._fitScale or 1)) * 0.5, 100)
+                local normX = math.clamp((pointer.X - centerPx.X) / math.max(halfW * 1.45, 220), -1, 1)
+                local normY = math.clamp((pointer.Y - centerPx.Y) / math.max(halfH * 1.45, 180), -1, 1)
+                glareParallax = glareParallax:Lerp(Vector2.new(normX, normY), 1 - math.exp(-dt * 8))
+                if activeAtmo then
+                    activeAtmo.Glare.Position = UDim2.fromScale(math.clamp(0.5 + glareParallax.X * 0.34, 0.08, 0.92), math.clamp(0.5 + glareParallax.Y * 0.34, 0.08, 0.92))
+                    activeAtmo.GlareSecondary.Position = UDim2.fromScale(math.clamp(0.5 - glareParallax.X * 0.3, 0.08, 0.92), math.clamp(0.5 - glareParallax.Y * 0.3, 0.08, 0.92))
+                    if activeAtmo.InnerGrad then
+                        activeAtmo.InnerGrad.Rotation = math.deg(math.atan2(glareParallax.Y, glareParallax.X)) + 210
+                    end
+                end
+                if activeGrad then
+                    activeGrad.Rotation = math.deg(math.atan2(glareParallax.Y, glareParallax.X)) + 135
+                end
+            end
+            return
+        end
         local pointer = getPointerPosition()
         local vp = camera.ViewportSize
         local centerPx = self._centerPx or (vp * 0.5)
@@ -6142,7 +6307,7 @@ function Window:_updateGlassAppearance()
     local glassOn = self.LiquidGlass
     local pureBgMode = (not glassOn) and self.HasCustomBg
     local bodyAlpha = pureBgMode and 1 or (glassOn and self.GlassOpacity or 0)
-    local cardAlpha = glassOn and math.clamp(self.GlassOpacity + 0.08, 0.08, 0.68) or (self.HasCustomBg and 0.24 or 0)
+    local cardAlpha = glassOn and math.clamp(self.GlassOpacity + 0.08, 0.14, 0.72) or (self.HasCustomBg and 0.24 or 0)
     if self.Body then
         self.Body.BackgroundTransparency = bodyAlpha
     end
@@ -6150,7 +6315,7 @@ function Window:_updateGlassAppearance()
         self.SettingsBody.BackgroundTransparency = bodyAlpha
     end
     if self._sidebar then
-        self._sidebar.BackgroundTransparency = pureBgMode and 0.72 or (glassOn and math.clamp(0.46 + self.GlassOpacity * 0.5, 0.42, 0.86) or 0.26)
+        self._sidebar.BackgroundTransparency = pureBgMode and 0.72 or (glassOn and math.clamp(0.48 + self.GlassOpacity * 0.48, 0.46, 0.88) or 0.26)
     end
     local function upd(atmo)
         if not atmo then
@@ -6160,6 +6325,9 @@ function Window:_updateGlassAppearance()
             atmo.Base.Visible = false
             atmo.NebulaA.Visible = false
             atmo.NebulaB.Visible = false
+            if atmo.CausticC then
+                atmo.CausticC.Visible = false
+            end
             atmo.SheenBand.Visible = false
             atmo.Glare.Visible = false
             atmo.GlareSecondary.Visible = false
@@ -6168,28 +6336,37 @@ function Window:_updateGlassAppearance()
             end
             atmo.InnerStroke.Transparency = 0.82
             atmo.TopBevel.BackgroundTransparency = 1
+            if atmo.BottomBevel then
+                atmo.BottomBevel.BackgroundTransparency = 1
+            end
             atmo.BgImage.ImageTransparency = 1 - self.BgOpacity
             atmo.BgImage.ScaleType = self.BgScaleType
             atmo.BgImage.Visible = true
             return
         end
         atmo.Base.Visible = true
-        local ss = glassOn and (self.HasCustomBg and 1.38 or math.clamp(0.85 + self.GlassOpacity * 0.85, 0.5, 1.5)) or 0
+        local ss = glassOn and (self.HasCustomBg and 1.38 or math.clamp(0.84 + self.GlassOpacity * 0.8, 0.5, 1.48)) or 0
         atmo.BaseGradient.Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, math.clamp(0.4 * ss, 0, 0.96)),
-            NumberSequenceKeypoint.new(0.52, math.clamp(0.6 * ss, 0, 0.96)),
-            NumberSequenceKeypoint.new(1, math.clamp(0.48 * ss, 0, 0.96))
+            NumberSequenceKeypoint.new(0, math.clamp(0.48 * ss, 0, 0.96)),
+            NumberSequenceKeypoint.new(0.5, math.clamp(0.68 * ss, 0, 0.96)),
+            NumberSequenceKeypoint.new(1, math.clamp(0.56 * ss, 0, 0.96))
         })
         atmo.NebulaA.Visible = glassOn and effectsEnabled
         atmo.NebulaB.Visible = glassOn and effectsEnabled
+        if atmo.CausticC then
+            atmo.CausticC.Visible = glassOn and effectsEnabled
+        end
         atmo.Glare.Visible = glassOn and effectsEnabled
         atmo.GlareSecondary.Visible = glassOn and effectsEnabled
         atmo.SheenBand.Visible = glassOn
         if atmo.Grain then
             atmo.Grain.Visible = glassOn
         end
-        atmo.InnerStroke.Transparency = glassOn and 0.3 or 0.85
-        atmo.TopBevel.BackgroundTransparency = glassOn and 0.12 or 1
+        atmo.InnerStroke.Transparency = glassOn and 0.24 or 0.85
+        atmo.TopBevel.BackgroundTransparency = glassOn and 0.06 or 1
+        if atmo.BottomBevel then
+            atmo.BottomBevel.BackgroundTransparency = glassOn and 0.38 or 1
+        end
         atmo.BgImage.ImageTransparency = 1 - self.BgOpacity
         atmo.BgImage.ScaleType = self.BgScaleType
         atmo.BgImage.Visible = self.HasCustomBg
@@ -6201,7 +6378,7 @@ function Window:_updateGlassAppearance()
         if e.Frame and e.Frame.Parent then
             e.Frame.BackgroundTransparency = cardAlpha
             if e.Edge then
-                e.Edge.BackgroundTransparency = glassOn and 0.16 or 1
+                e.Edge.BackgroundTransparency = glassOn and 0.1 or 1
             end
         else
             table.remove(self._glassCards, idx)
@@ -6212,7 +6389,7 @@ end
 
 function Window:_applyAccentTheme()
     if self._indicatorGradient then
-        self._indicatorGradient.Color = ColorSequence.new(Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.14), Theme.Accent)
+        self._indicatorGradient.Color = ColorSequence.new(Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.16), Theme.Accent)
     end
     if self._logoBadge then
         self._logoBadge.BackgroundColor3 = Theme.Accent
@@ -6279,14 +6456,14 @@ function Window:SetLiquidGlass(e)
 end
 
 function Window:SetBlurSize(s)
-    self.BlurSize = math.clamp(tonumber(s) or 16, 0, 32)
+    self.BlurSize = math.clamp(tonumber(s) or 22, 0, 32)
     if self._blur and self._blur.Enabled then
-        tween(self._blur, {Size = self.BlurSize}, 0.2)
+        tween(self._blur, {Size = self.BlurSize}, 0.24)
     end
 end
 
 function Window:SetGlassOpacity(v)
-    self.GlassOpacity = math.clamp(tonumber(v) or 0.34, 0, 0.72)
+    self.GlassOpacity = math.clamp(tonumber(v) or 0.42, 0, 0.72)
     self:_updateGlassAppearance()
 end
 
@@ -6561,22 +6738,22 @@ function Window:_spawnPortalFX(layer, originButton, incoming)
         Position = UDim2.fromOffset(origin.X, origin.Y),
         Size = UDim2.fromOffset(18, 18),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.65,
+        BackgroundTransparency = 0.62,
         BorderSizePixel = 0,
         ZIndex = 92,
         Parent = layer
     })
     addCorner(iris, UDim.new(1, 0))
-    local irisStroke = addStroke(iris, Color3.new(1, 1, 1), 0.1, 2.5)
-    tween(iris, {Size = UDim2.fromOffset(maxDiag, maxDiag), BackgroundTransparency = 1}, 0.58, Enum.EasingStyle.Exponential)
-    tween(irisStroke, {Transparency = 1, Thickness = 0.5}, 0.58, Enum.EasingStyle.Exponential)
+    local irisStroke = addStroke(iris, Color3.new(1, 1, 1), 0.08, 2.5)
+    tween(iris, {Size = UDim2.fromOffset(maxDiag, maxDiag), BackgroundTransparency = 1}, 0.6, Enum.EasingStyle.Exponential)
+    tween(irisStroke, {Transparency = 1, Thickness = 0.5}, 0.6, Enum.EasingStyle.Exponential)
     local curtain = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(incoming and -0.25 or 1.25, 0.5),
-        Size = UDim2.new(0, 190, 1.9, 0),
+        Size = UDim2.new(0, 210, 1.9, 0),
         Rotation = 18,
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.42,
+        BackgroundTransparency = 0.38,
         BorderSizePixel = 0,
         ZIndex = 93,
         Parent = layer
@@ -6584,13 +6761,13 @@ function Window:_spawnPortalFX(layer, originButton, incoming)
     create("UIGradient", {
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(0.5, 0.15),
+            NumberSequenceKeypoint.new(0.5, 0.14),
             NumberSequenceKeypoint.new(1, 1)
         }),
         Parent = curtain
     })
-    tween(curtain, {Position = UDim2.fromScale(incoming and 1.25 or -0.25, 0.5)}, 0.52, Enum.EasingStyle.Exponential)
-    task.delay(0.62, function()
+    tween(curtain, {Position = UDim2.fromScale(incoming and 1.25 or -0.25, 0.5)}, 0.54, Enum.EasingStyle.Exponential)
+    task.delay(0.64, function()
         iris:Destroy()
         curtain:Destroy()
     end)
@@ -6606,9 +6783,9 @@ function Window:_cascadeSettingsCards()
         if child:IsA("GuiObject") and child.Visible then
             local s = child:FindFirstChild("CascadeScale") or create("UIScale", {Name = "CascadeScale", Parent = child})
             s.Scale = 0.96
-            task.delay(math.min(idx * 0.018, 0.24), function()
+            task.delay(math.min(idx * 0.015, 0.2), function()
                 if s.Parent then
-                    tween(s, {Scale = 1}, 0.36, Enum.EasingStyle.Exponential)
+                    tween(s, {Scale = 1}, 0.36, Enum.EasingStyle.Quint)
                 end
             end)
             idx += 1
@@ -6640,7 +6817,7 @@ function Window:OpenSettings(toSettings, originButton)
     local inAtmo = toSettings and self._backAtmo or self._frontAtmo
     inFace.GroupTransparency = 1
     inStroke.Transparency = 1
-    inScale.Scale = 1.045
+    inScale.Scale = 1.04
     inFace.ZIndex = 2
     outFace.ZIndex = 1
     inFace.Visible = true
@@ -6649,16 +6826,16 @@ function Window:OpenSettings(toSettings, originButton)
         self:_refreshCacheLabel()
         self:_cascadeSettingsCards()
     end
-    tween(outScale, {Scale = 0.94}, 0.34, Enum.EasingStyle.Exponential)
-    tween(outFace, {GroupTransparency = 1}, 0.28, Enum.EasingStyle.Quad)
+    tween(outScale, {Scale = 0.94}, 0.34, Enum.EasingStyle.Quint)
+    tween(outFace, {GroupTransparency = 1}, 0.26, Enum.EasingStyle.Quad)
     tween(outStroke, {Transparency = 1}, 0.22)
-    task.delay(0.06, function()
+    task.delay(0.05, function()
         if self._destroyed then
             return
         end
-        tween(inScale, {Scale = 1}, 0.44, Enum.EasingStyle.Exponential)
-        tween(inFace, {GroupTransparency = 0}, 0.34, Enum.EasingStyle.Exponential)
-        tween(inStroke, {Transparency = 0.08}, 0.32)
+        tween(inScale, {Scale = 1}, 0.44, Enum.EasingStyle.Quint)
+        tween(inFace, {GroupTransparency = 0}, 0.34, Enum.EasingStyle.Quint)
+        tween(inStroke, {Transparency = 0.06}, 0.32)
     end)
     task.delay(0.46, function()
         if self._destroyed then
@@ -6667,7 +6844,7 @@ function Window:OpenSettings(toSettings, originButton)
         outFace.Visible = false
         outFace.GroupTransparency = 0
         outScale.Scale = 1
-        outStroke.Transparency = 0.08
+        outStroke.Transparency = 0.06
         inFace.ZIndex = 1
         self._showingSettings = toSettings
         self._transitioning = false
@@ -6695,8 +6872,8 @@ function Window:_buildSettingsBody(options)
     self.SettingsBody = settingsBody
     self._backScale = create("UIScale", {Name = "PortalScale", Scale = 1, Parent = settingsBody})
     self._settingsCorner = addCorner(settingsBody, UDim.new(0, BODY_RADIUS))
-    self.SettingsStroke = addStroke(settingsBody, Color3.new(1, 1, 1), 0.08, 1.5)
-    self.SettingsStrokeGradient = addFresnelGradient(self.SettingsStroke, 138, 0.04, 0.52)
+    self.SettingsStroke = addStroke(settingsBody, Color3.new(1, 1, 1), 0.06, 1.6)
+    self.SettingsStrokeGradient = addFresnelGradient(self.SettingsStroke, 138, 0.02, 0.56)
     self._backAtmo = buildGlassAtmosphere(settingsBody, self)
     self._settingsEffectLayer = create("Frame", {Name = "SettingsEffects", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 60, Parent = settingsBody})
     self._accentPaintCallbacks = {}
@@ -6705,7 +6882,7 @@ function Window:_buildSettingsBody(options)
         Name = "SettingsHeader",
         Size = UDim2.new(1, 0, 0, 66),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.64,
+        BackgroundTransparency = 0.7,
         BorderSizePixel = 0,
         ZIndex = 2,
         Parent = settingsBody
@@ -6715,7 +6892,7 @@ function Window:_buildSettingsBody(options)
         Position = UDim2.new(0, 0, 1, 0),
         Size = UDim2.new(1, 0, 0, 1),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.44,
+        BackgroundTransparency = 0.52,
         BorderSizePixel = 0,
         ZIndex = 3,
         Parent = headerBar
@@ -6725,7 +6902,7 @@ function Window:_buildSettingsBody(options)
         Position = UDim2.new(0, 16, 0.5, 0),
         Size = UDim2.fromOffset(78, 34),
         BackgroundColor3 = Theme.Card,
-        BackgroundTransparency = 0.24,
+        BackgroundTransparency = 0.26,
         Text = "",
         AutoButtonColor = false,
         ZIndex = 10,
@@ -6733,15 +6910,15 @@ function Window:_buildSettingsBody(options)
     })
     attachPressFeedback(backButton)
     addCorner(backButton, UDim.new(1, 0))
-    local backStroke = addStroke(backButton, Color3.new(1, 1, 1), 0.3, 1.2)
+    local backStroke = addStroke(backButton, Color3.new(1, 1, 1), 0.24, 1.2)
     createIcon(backButton, "arrow-left", Theme.Text, UDim2.new(0, 12, 0.5, 0))
     createLabel({Position = UDim2.fromOffset(33, 0), Size = UDim2.new(1, -40, 1, 0), Text = "Back", TextSize = 13, ZIndex = 11, Parent = backButton})
     bindHover(backButton, function()
         tween(backButton, {BackgroundTransparency = 0.08}, 0.14)
-        tween(backStroke, {Color = Theme.StrokeHover, Transparency = 0}, 0.14)
+        tween(backStroke, {Color = Color3.new(1, 1, 1), Transparency = 0}, 0.14)
     end, function()
-        tween(backButton, {BackgroundTransparency = 0.24}, 0.22)
-        tween(backStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.3}, 0.22)
+        tween(backButton, {BackgroundTransparency = 0.26}, 0.24)
+        tween(backStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.24}, 0.24)
     end)
     bindClick(backButton, function()
         self:OpenSettings(false, backButton)
@@ -6758,24 +6935,24 @@ function Window:_buildSettingsBody(options)
         ZIndex = 4,
         Parent = headerBar
     })
-    addCorner(badge, UDim.new(0, 10))
-    addStroke(badge, Color3.new(1, 1, 1), 0.25)
+    addCorner(badge, UDim.new(0, 11))
+    addStroke(badge, Color3.new(1, 1, 1), 0.2)
     local _, badgeIcon = createIcon(badge, "sliders-horizontal", Theme.Accent, UDim2.new(0.5, -8, 0.5, 0))
     self._settingsBadgeIcon = badgeIcon
     createLabel({Position = UDim2.fromOffset(152, 14), Size = UDim2.new(1, -240, 0, 20), Text = "Settings", TextSize = 18, FontFace = Fonts.Bold, ZIndex = 4, Parent = headerBar})
-    createLabel({Position = UDim2.fromOffset(152, 35), Size = UDim2.new(1, -240, 0, 15), Text = "Frost Glass  ·  Media  ·  3D", TextSize = 12, FontFace = Fonts.Regular, TextColor3 = Theme.Muted, ZIndex = 4, Parent = headerBar})
+    createLabel({Position = UDim2.fromOffset(152, 35), Size = UDim2.new(1, -240, 0, 15), Text = "Liquid Glass  ·  Media  ·  View", TextSize = 12, FontFace = Fonts.Regular, TextColor3 = Theme.Muted, ZIndex = 4, Parent = headerBar})
     local modeTag = create("Frame", {
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -56, 0.5, 0),
         Size = UDim2.fromOffset(64, 22),
         BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.22,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         ZIndex = 4,
         Parent = headerBar
     })
-    addCorner(modeTag, UDim.new(0, 6))
-    addStroke(modeTag, Color3.new(1, 1, 1), 0.35)
+    addCorner(modeTag, UDim.new(0, 7))
+    addStroke(modeTag, Color3.new(1, 1, 1), 0.28)
     local modeTagLabel = createLabel({
         Size = UDim2.fromScale(1, 1),
         Text = self.Mode3D == "Flat 2D" and "FLAT 2D" or "3D TILT",
@@ -6797,7 +6974,7 @@ function Window:_buildSettingsBody(options)
         Position = UDim2.new(1, -14, 0.5, 0),
         Size = UDim2.fromOffset(34, 34),
         BackgroundColor3 = Theme.Card,
-        BackgroundTransparency = 0.26,
+        BackgroundTransparency = 0.28,
         Text = "",
         AutoButtonColor = false,
         ZIndex = 10,
@@ -6805,7 +6982,7 @@ function Window:_buildSettingsBody(options)
     })
     attachPressFeedback(closeBtn)
     addCorner(closeBtn, UDim.new(1, 0))
-    local closeBtnStroke = addStroke(closeBtn, Color3.new(1, 1, 1), 0.3, 1.2)
+    local closeBtnStroke = addStroke(closeBtn, Color3.new(1, 1, 1), 0.24, 1.2)
     local closeLbl = createLabel({
         Size = UDim2.fromScale(1, 1),
         Position = UDim2.fromOffset(0, -1),
@@ -6818,13 +6995,13 @@ function Window:_buildSettingsBody(options)
         Parent = closeBtn
     })
     bindHover(closeBtn, function()
-        tween(closeBtn, {BackgroundTransparency = 0.06}, 0.14)
-        tween(closeBtnStroke, {Color = Theme.StrokeHover, Transparency = 0}, 0.14)
+        tween(closeBtn, {BackgroundTransparency = 0.08}, 0.14)
+        tween(closeBtnStroke, {Color = Color3.new(1, 1, 1), Transparency = 0}, 0.14)
         tween(closeLbl, {TextColor3 = Theme.Error}, 0.14)
     end, function()
-        tween(closeBtn, {BackgroundTransparency = 0.26}, 0.22)
-        tween(closeBtnStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.3}, 0.22)
-        tween(closeLbl, {TextColor3 = Theme.Muted}, 0.22)
+        tween(closeBtn, {BackgroundTransparency = 0.28}, 0.24)
+        tween(closeBtnStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.24}, 0.24)
+        tween(closeLbl, {TextColor3 = Theme.Muted}, 0.24)
     end)
     bindClick(closeBtn, function()
         self:Toggle(false)
@@ -6836,13 +7013,13 @@ function Window:_buildSettingsBody(options)
         Position = UDim2.fromOffset(24, 76),
         Size = UDim2.new(1, -48, 0, 32),
         BackgroundColor3 = Theme.Surface,
-        BackgroundTransparency = 0.34,
+        BackgroundTransparency = 0.36,
         BorderSizePixel = 0,
         ZIndex = 3,
         Parent = settingsBody
     })
-    addCorner(catBar, UDim.new(0, 10))
-    addStroke(catBar, Color3.new(1, 1, 1), 0.35)
+    addCorner(catBar, UDim.new(1, 0))
+    addStroke(catBar, Color3.new(1, 1, 1), 0.26)
     addPadding(catBar, 4, 4, 3, 3)
     create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
@@ -6891,8 +7068,8 @@ function Window:_buildSettingsBody(options)
             tween(info.Btn, {
                 BackgroundColor3 = s and Theme.Accent or Color3.new(1, 1, 1),
                 BackgroundTransparency = s and 0.08 or 1
-            }, 0.22)
-            tween(info.Lbl, {TextColor3 = s and Theme.OnAccent or Theme.Muted}, 0.22)
+            }, 0.24, Enum.EasingStyle.Quint)
+            tween(info.Lbl, {TextColor3 = s and Theme.OnAccent or Theme.Muted}, 0.24)
         end
         scroll.CanvasPosition = Vector2.zero
         self:_cascadeSettingsCards()
@@ -6917,7 +7094,7 @@ function Window:_buildSettingsBody(options)
             ZIndex = 4,
             Parent = catBar
         })
-        addCorner(btn, UDim.new(0, 7))
+        addCorner(btn, UDim.new(1, 0))
         local lbl = createLabel({
             Size = UDim2.fromScale(1, 1),
             Text = cn,
@@ -6946,7 +7123,7 @@ function Window:_buildSettingsBody(options)
         local props = {
             Size = UDim2.new(1, 0, 0, height),
             BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = self.LiquidGlass and math.clamp(self.GlassOpacity + 0.08, 0.08, 0.68) or 0,
+            BackgroundTransparency = self.LiquidGlass and math.clamp(self.GlassOpacity + 0.08, 0.14, 0.72) or 0,
             BorderSizePixel = 0,
             LayoutOrder = nextOrder(),
             Parent = scroll
@@ -6959,8 +7136,8 @@ function Window:_buildSettingsBody(options)
         card:SetAttribute("NoDrag", true)
         addCorner(card)
         addGradient(card, Theme.Card, Theme.CardShade, 90)
-        local st = addStroke(card, Theme.Stroke, 0.18)
-        local edge = createGlassTopEdge(card, 1, self.LiquidGlass and 0.16 or 1)
+        local st = addStroke(card, Theme.Stroke, 0.2)
+        local edge = createGlassTopEdge(card, 1, self.LiquidGlass and 0.1 or 1)
         table.insert(self._glassCards, {Frame = card, Stroke = st, Edge = edge})
         bindHoverStroke(card, st)
         regCat(cat, card)
@@ -6981,20 +7158,21 @@ function Window:_buildSettingsBody(options)
         local card = makeCard(cat, "TextButton", desc and ROW_HEIGHT_WITH_DESC or ROW_HEIGHT)
         attachPressFeedback(card)
         createTitleLabels(card, title, desc, 62)
-        local tw = isTouch and 44 or 38
-        local ks = isTouch and 18 or 14
+        local tw = isTouch and 48 or 42
+        local th = isTouch and 26 or 22
+        local ks = isTouch and 20 or 16
         local tr = create("Frame", {
             AnchorPoint = Vector2.new(1, 0.5),
             Position = UDim2.new(1, -14, 0.5, 0),
-            Size = UDim2.fromOffset(tw, isTouch and 24 or 20),
+            Size = UDim2.fromOffset(tw, th),
             BackgroundColor3 = Theme.Track,
-            BackgroundTransparency = 0.2,
+            BackgroundTransparency = 0.22,
             BorderSizePixel = 0,
             Active = false,
             Parent = card
         })
         addCorner(tr, UDim.new(1, 0))
-        addStroke(tr, Color3.new(1, 1, 1), 0.35)
+        addStroke(tr, Color3.new(1, 1, 1), 0.28, 1.1)
         local kn = create("Frame", {
             AnchorPoint = Vector2.new(0, 0.5),
             Position = UDim2.new(0, 3, 0.5, 0),
@@ -7007,14 +7185,24 @@ function Window:_buildSettingsBody(options)
         addCorner(kn, UDim.new(1, 0))
         local state = initial == true
         local function paint(a)
-            local d = a and 0.26 or 0
+            local d = a and 0.3 or 0
             tween(tr, {
                 BackgroundColor3 = state and Theme.Accent or Theme.Track,
-                BackgroundTransparency = state and 0.04 or 0.2
+                BackgroundTransparency = state and 0.04 or 0.22
             }, d)
-            tween(kn, {
-                Position = state and UDim2.new(0, tw - 3 - ks, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
-            }, d, Enum.EasingStyle.Exponential)
+            if a then
+                local endX = state and (tw - 3 - ks) or 3
+                local midX = state and math.max(3, endX - 4) or 3
+                tween(kn, {Size = UDim2.fromOffset(ks + 6, ks - 2), Position = UDim2.new(0, midX, 0.5, 0)}, 0.1, Enum.EasingStyle.Quad)
+                task.delay(0.1, function()
+                    if kn.Parent then
+                        tween(kn, {Size = UDim2.fromOffset(ks, ks), Position = UDim2.new(0, state and (tw - 3 - ks) or 3, 0.5, 0)}, 0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+                    end
+                end)
+            else
+                kn.Size = UDim2.fromOffset(ks, ks)
+                kn.Position = state and UDim2.new(0, tw - 3 - ks, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+            end
         end
         paint(false)
         table.insert(self._accentPaintCallbacks, function()
@@ -7060,12 +7248,12 @@ function Window:_buildSettingsBody(options)
             Position = UDim2.new(1, -12, 0, 10),
             Size = UDim2.fromOffset(48, 22),
             BackgroundColor3 = Theme.Surface,
-            BackgroundTransparency = 0.22,
+            BackgroundTransparency = 0.24,
             BorderSizePixel = 0,
             Parent = card
         })
         addCorner(chip, UDim.new(0, CHIP_RADIUS))
-        addStroke(chip, Color3.new(1, 1, 1), 0.35)
+        addStroke(chip, Color3.new(1, 1, 1), 0.28)
         local valLbl = createLabel({
             Size = UDim2.fromScale(1, 1),
             TextSize = 12,
@@ -7077,9 +7265,9 @@ function Window:_buildSettingsBody(options)
         })
         local tr = create("Frame", {
             Position = UDim2.new(0, 14, 0, height - 19),
-            Size = UDim2.new(1, -28, 0, 5),
+            Size = UDim2.new(1, -28, 0, 6),
             BackgroundColor3 = Theme.Track,
-            BackgroundTransparency = 0.2,
+            BackgroundTransparency = 0.24,
             BorderSizePixel = 0,
             Parent = card
         })
@@ -7090,14 +7278,14 @@ function Window:_buildSettingsBody(options)
         local th = create("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromScale(0, 0.5),
-            Size = UDim2.fromOffset(12, 12),
+            Size = UDim2.fromOffset(14, 14),
             BackgroundColor3 = Color3.new(1, 1, 1),
             BorderSizePixel = 0,
             ZIndex = 3,
             Parent = tr
         })
         addCorner(th, UDim.new(1, 0))
-        local ts = addStroke(th, Theme.Accent, 0, 2.5)
+        local ts = addStroke(th, Theme.Accent, 0.1, 2.2)
         table.insert(self._accentPaintCallbacks, function()
             fg.Color = ColorSequence.new(Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.24), Theme.Accent)
             ts.Color = Theme.Accent
@@ -7128,7 +7316,7 @@ function Window:_buildSettingsBody(options)
                 return
             end
             cur = sn
-            paint(0.05)
+            paint(0.04)
             local n = os.clock()
             if n - lastTick > 0.05 then
                 lastTick = n
@@ -7146,7 +7334,7 @@ function Window:_buildSettingsBody(options)
             if isPointerPress(i) and self._showingSettings and not self._transitioning then
                 dragging = true
                 self._draggingControl = true
-                tween(th, {Size = UDim2.fromOffset(16, 16)}, 0.14, Enum.EasingStyle.Exponential)
+                tween(th, {Size = UDim2.fromOffset(18, 18)}, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
                 fx(self:GetFacePointer().X)
             end
         end)
@@ -7159,7 +7347,7 @@ function Window:_buildSettingsBody(options)
             if dragging and isPointerPress(i) then
                 dragging = false
                 self._draggingControl = false
-                tween(th, {Size = UDim2.fromOffset(12, 12)}, 0.2)
+                tween(th, {Size = UDim2.fromOffset(14, 14)}, 0.22, Enum.EasingStyle.Quint)
             end
         end)
         task.defer(paint, 0)
@@ -7176,12 +7364,12 @@ function Window:_buildSettingsBody(options)
             Position = UDim2.new(1, -10, 0.5, 0),
             Size = UDim2.fromOffset(152, CHIP_HEIGHT),
             BackgroundColor3 = Theme.Surface,
-            BackgroundTransparency = 0.22,
+            BackgroundTransparency = 0.24,
             BorderSizePixel = 0,
             Parent = hb
         })
         addCorner(chip, UDim.new(0, CHIP_RADIUS))
-        addStroke(chip, Color3.new(1, 1, 1), 0.35)
+        addStroke(chip, Color3.new(1, 1, 1), 0.28)
         local valLbl = createLabel({
             Position = UDim2.fromOffset(10, 0),
             Size = UDim2.new(1, -30, 1, 0),
@@ -7211,7 +7399,7 @@ function Window:_buildSettingsBody(options)
             end
             open = v
             chev:Set(open)
-            tween(card, {Size = UDim2.new(1, 0, 0, open and (baseH + rawlen(items) * (OPTION_HEIGHT + 4) + 8) or baseH)}, 0.32, Enum.EasingStyle.Exponential)
+            tween(card, {Size = UDim2.new(1, 0, 0, open and (baseH + rawlen(items) * (OPTION_HEIGHT + 4) + 8) or baseH)}, 0.36, Enum.EasingStyle.Quint)
         end
         for idx, item in ipairs(items) do
             local btn = create("TextButton", {
@@ -7224,7 +7412,7 @@ function Window:_buildSettingsBody(options)
                 Parent = lh
             })
             addCorner(btn, UDim.new(0, CHIP_RADIUS))
-            addStroke(btn, Color3.new(1, 1, 1), 0.35)
+            addStroke(btn, Color3.new(1, 1, 1), 0.28)
             local lbl = createLabel({
                 Position = UDim2.fromOffset(12, 0),
                 Size = UDim2.new(1, -24, 1, 0),
@@ -7252,12 +7440,12 @@ function Window:_buildSettingsBody(options)
             Position = UDim2.fromOffset(14, 32),
             Size = UDim2.new(1, -28, 0, 26),
             BackgroundColor3 = Theme.Surface,
-            BackgroundTransparency = 0.2,
+            BackgroundTransparency = 0.22,
             BorderSizePixel = 0,
             Parent = card
         })
-        addCorner(field, UDim.new(0, 8))
-        local fS = addStroke(field, Color3.new(1, 1, 1), 0.35)
+        addCorner(field, UDim.new(0, 9))
+        local fS = addStroke(field, Color3.new(1, 1, 1), 0.28)
         local box = create("TextBox", {
             Position = UDim2.fromOffset(10, 0),
             Size = UDim2.new(1, -20, 1, 0),
@@ -7277,7 +7465,7 @@ function Window:_buildSettingsBody(options)
             tween(fS, {Color = Theme.Accent, Transparency = 0}, 0.15)
         end)
         box.FocusLost:Connect(function(ep)
-            tween(fS, {Color = Color3.new(1, 1, 1), Transparency = 0.35}, 0.15)
+            tween(fS, {Color = Color3.new(1, 1, 1), Transparency = 0.28}, 0.15)
             if ep and onSubmit then
                 safeCall(onSubmit, box.Text)
             end
@@ -7292,13 +7480,13 @@ function Window:_buildSettingsBody(options)
             Position = UDim2.new(1, -10, 0.5, 0),
             Size = UDim2.fromOffset(66, CHIP_HEIGHT),
             BackgroundColor3 = Theme.Surface,
-            BackgroundTransparency = 0.22,
+            BackgroundTransparency = 0.24,
             Text = "",
             AutoButtonColor = false,
             Parent = card
         })
         addCorner(cbBtn, UDim.new(0, CHIP_RADIUS))
-        local st = addStroke(cbBtn, Color3.new(1, 1, 1), 0.35)
+        local st = addStroke(cbBtn, Color3.new(1, 1, 1), 0.28)
         local lbl = createLabel({
             Size = UDim2.fromScale(1, 1),
             Text = getKeyName(initial),
@@ -7315,7 +7503,7 @@ function Window:_buildSettingsBody(options)
             lbl.Text = listening and "..." or getKeyName(val)
             tween(st, {
                 Color = listening and Theme.Accent or Color3.new(1, 1, 1),
-                Transparency = listening and 0 or 0.35
+                Transparency = listening and 0 or 0.28
             }, 0.15)
             tween(lbl, {TextColor3 = listening and Theme.AccentText or Theme.Muted}, 0.15)
         end
@@ -7345,9 +7533,9 @@ function Window:_buildSettingsBody(options)
             card.BackgroundTransparency = 0.06
             local grad = card:FindFirstChildOfClass("UIGradient")
             if grad then
-                grad.Color = ColorSequence.new(Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.16), Theme.Accent)
+                grad.Color = ColorSequence.new(Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.2), Theme.Accent)
                 table.insert(self._accentPaintCallbacks, function()
-                    grad.Color = ColorSequence.new(Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.16), Theme.Accent)
+                    grad.Color = ColorSequence.new(Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.2), Theme.Accent)
                 end)
             end
         end
@@ -7366,7 +7554,7 @@ function Window:_buildSettingsBody(options)
         if isPrimary then
             tl.TextColor3 = Theme.OnAccent
             if dl then
-                dl.TextColor3 = rgb(228, 228, 232)
+                dl.TextColor3 = rgb(232, 234, 240)
             end
         end
         createIcon(card, "chevron-right", isPrimary and Theme.OnAccent or Theme.Muted, UDim2.new(1, -30, 0.5, 0))
@@ -7379,22 +7567,22 @@ function Window:_buildSettingsBody(options)
     end
 
     addSection("Glass", "Liquid Glass Surface")
-    addToggle("Glass", "Liquid Glass", "Frosted overlay (off shows pure background media)", self.LiquidGlass, function(v)
+    addToggle("Glass", "Liquid Glass", "Frosted optical overlay (off shows pure background media)", self.LiquidGlass, function(v)
         self:SetLiquidGlass(v)
     end)
-    addSlider("Glass", "Blur Strength", "Depth blur applied behind the glass panel", 0, 32, 1, options.BlurSize or 16, "", function(v)
+    addSlider("Glass", "Blur Strength", "Depth blur applied behind the glass panel", 0, 32, 1, options.BlurSize or 22, "", function(v)
         self:SetBlurSize(v)
     end)
-    addSlider("Glass", "Glass Transparency", "Adjust translucency of the frosted white pane", 0, 0.72, 0.01, self.GlassOpacity, "", function(v)
+    addSlider("Glass", "Glass Transparency", "Adjust translucency of the liquid glass pane", 0, 0.72, 0.01, self.GlassOpacity, "", function(v)
         self:SetGlassOpacity(v)
     end)
     addToggle("Glass", "Screen Backdrop", "Subtle neutral wash in Flat 2D mode", options.ScreenEffects ~= false, function(v)
         self:SetScreenEffects(v)
     end)
-    self._settingsSync.Effects = addToggle("Glass", "Glass GFX", "Aurora blooms, glares, bevel glint & ripples", effectsEnabled, function(v)
+    self._settingsSync.Effects = addToggle("Glass", "Glass GFX", "Caustic blooms, glares, specular glint & ripples", effectsEnabled, function(v)
         Library:SetEffects(v)
     end)
-    addDropdown("Glass", "Accent Theme", "Monochrome emo-frost accent presets", {"Obsidian", "Ash Frost", "Chrome Silver", "Crimson Ink", "Bone Ivory", "Void Noir"}, self.AccentName, function(v)
+    addDropdown("Glass", "Accent Theme", "Monochrome frost accent presets", {"Obsidian", "Ash Frost", "Chrome Silver", "Crimson Ink", "Bone Ivory", "Void Noir"}, self.AccentName, function(v)
         self:ApplyAccentTheme(v)
     end)
 
@@ -7405,7 +7593,7 @@ function Window:_buildSettingsBody(options)
     addButton("Media", "Apply Background", "Decodes & stretches PNG, JPG, WebP, GIF, or ID", "image", true, function()
         self:SetBackground(bgBox.Text)
     end)
-    addButton("Media", "Clear Background", "Remove media and restore pure frosted glass", "circle-x", false, function()
+    addButton("Media", "Clear Background", "Remove media and restore pure liquid glass", "circle-x", false, function()
         bgBox.Text = ""
         self:ClearBackground()
     end)
@@ -7416,8 +7604,8 @@ function Window:_buildSettingsBody(options)
         self:SetBackgroundScaleType(v)
     end)
 
-    addSection("3D", "3D Perspective Mode")
-    addDropdown("3D", "3D Mode", "Tilt toward mouse from 3D or stay flat in 2D", {"Mouse Tilt (from 3D)", "Flat 2D"}, self.Mode3D, function(v)
+    addSection("3D", "Perspective Mode")
+    addDropdown("3D", "View Mode", "Flat 2D default or live 3D mouse tilt slab", {"Flat 2D", "Mouse Tilt (from 3D)"}, self.Mode3D, function(v)
         self:Set3DMode(v)
     end)
     addSlider("3D", "Tilt Intensity", "Strength of 3D mouse tilt & specular shift", 0, 2, 0.1, self.TiltStrength, "x", function(v)
@@ -7448,7 +7636,7 @@ function Window:_buildSettingsBody(options)
     addKeybind("System", "Toggle UI Keybind", "Press this key to hide or show the window", self.Keybind, function(k)
         self:SetKeybind(k)
     end)
-    self._settingsSync.CollapseEnabled = addToggle("System", "Taskbar Collapse", "Top & bottom shutter collapse vs morph into icon", options.CollapseEnabled ~= false, function(v)
+    self._settingsSync.CollapseEnabled = addToggle("System", "Taskbar Collapse", "Whole-UI shutter collapse vs morph into icon", options.CollapseEnabled ~= false, function(v)
         self:SetCollapseEnabled(v)
     end)
     addToggle("System", "Keep On Screen", "Prevent dragging the window outside the viewport", options.KeepOnScreen ~= false, function(v)
@@ -7469,7 +7657,7 @@ function Window:_buildSettingsBody(options)
         self:ClearMediaCache()
     end)
     self._cacheDescLabel = cacheDesc
-    addButton("System", "Save UI Preferences", "Persist glass, 3D, HUD, theme & background", "save", true, function()
+    addButton("System", "Save UI Preferences", "Persist glass, view, HUD, theme & background", "save", true, function()
         local ok, err = self:SaveUIPrefs()
         self:Notify({
             Title = ok and "Preferences saved" or "Save failed",
@@ -7491,22 +7679,22 @@ function Window:_buildSettingsBody(options)
         local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or self.Gui.AbsoluteSize
         self._centerPx = vp * 0.5
         self._basePosition = UDim2.fromScale(0.5, 0.5)
-        tween(self.Root, {Position = self._basePosition}, 0.38, Enum.EasingStyle.Exponential)
+        tween(self.Root, {Position = self._basePosition}, 0.4, Enum.EasingStyle.Quint)
     end)
-    addButton("System", "Reset UI Defaults", "Restore default frost glass, theme & 3D settings", "rotate-ccw", false, function()
+    addButton("System", "Reset UI Defaults", "Restore default liquid glass, theme & 2D mode", "rotate-ccw", false, function()
         self:ApplyAccentTheme("Obsidian")
         self:SetLiquidGlass(true)
-        self:SetGlassOpacity(0.34)
-        self:SetBlurSize(16)
+        self:SetGlassOpacity(0.42)
+        self:SetBlurSize(22)
         self:SetBackgroundOpacity(0.85)
         self:SetBackgroundScaleType("Stretch")
-        self:Set3DMode(isTouch and "Flat 2D" or "Mouse Tilt (from 3D)")
+        self:Set3DMode("Flat 2D")
         self:SetTiltStrength(1)
         self:SetUserScale(1)
         Library:SetEffects(true)
         Library:SetSoundEnabled(true)
         Library:SetSoundVolume(0.44)
-        self:Notify({Title = "Defaults restored", Content = "Frost Glass settings reset", Type = "Info", Duration = 2.4})
+        self:Notify({Title = "Defaults restored", Content = "Liquid Glass 2D settings reset", Type = "Info", Duration = 2.4})
     end)
     task.defer(function()
         self:_refreshCacheLabel()
@@ -7627,7 +7815,7 @@ function Window:_enableDrag()
             dragging = true
             grabOffsetScreen = pressOffset
             if not self._in3D then
-                tween(self.Scale, {Scale = (self._fitScale or 1) * 1.012}, 0.16)
+                tween(self.Scale, {Scale = (self._fitScale or 1) * 1.015}, 0.18, Enum.EasingStyle.Quint)
             end
         end)
     end))
@@ -7638,7 +7826,7 @@ function Window:_enableDrag()
         if dragging and isPointerPress(input) then
             dragging = false
             if not self._in3D then
-                tween(self.Scale, {Scale = self._fitScale or 1}, 0.36, Enum.EasingStyle.Exponential)
+                tween(self.Scale, {Scale = self._fitScale or 1}, 0.36, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
             end
             self:_clampToScreen()
         end
@@ -7667,23 +7855,24 @@ function Window:_createTaskbar(options)
         ZIndex = 30,
         Parent = self.Gui
     })
-    local taskbarShadow = createShadow(taskbar, 20, 1)
+    local taskbarShadow = createShadow(taskbar, 24, 1, 0, 4)
     local bar = create("CanvasGroup", {
         Name = "Bar",
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Theme.GlassTint,
-        BackgroundTransparency = 0.24,
+        BackgroundTransparency = 0.28,
         BorderSizePixel = 0,
         GroupTransparency = 1,
         Parent = taskbar
     })
     addCorner(bar, UDim.new(0, TASKBAR_HEIGHT / 2))
-    local barStroke = addStroke(bar, Color3.new(1, 1, 1), 1, 1.4)
-    addFresnelGradient(barStroke, 38, 0.08, 0.52)
+    local barStroke = addStroke(bar, Color3.new(1, 1, 1), 1, 1.5)
+    addFresnelGradient(barStroke, 38, 0.04, 0.54)
     createGlassBackdropBase(bar, -1, 1)
     createGlassSheenBand(bar, 0)
-    createGlassGrain(bar, 0.93, 0)
-    createGlassTopEdge(bar, 2, 0.14)
+    createGlassGrain(bar, 0.94, 0)
+    createGlassTopEdge(bar, 2, 0.08)
+    createGlassBottomEdge(bar, 2, 0.42)
     local row = create("Frame", {Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Parent = bar})
     addPadding(row, 14, 9)
     create("UIListLayout", {
@@ -7739,7 +7928,7 @@ function Window:_createTaskbar(options)
     create("Frame", {
         Size = UDim2.fromOffset(1, 20),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.44,
+        BackgroundTransparency = 0.5,
         BorderSizePixel = 0,
         LayoutOrder = 3,
         Parent = row
@@ -7754,7 +7943,7 @@ function Window:_createTaskbar(options)
         Parent = row
     })
     addCorner(expandButton, UDim.new(1, 0))
-    addGradient(expandButton, Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.16), Theme.Accent, 90)
+    addGradient(expandButton, Theme.Accent:Lerp(Color3.new(1, 1, 1), 0.18), Theme.Accent, 90)
     local expandCaret = createCaret(expandButton, Theme.OnAccent, 15, 2, true)
     local pulseRing = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -7860,7 +8049,7 @@ function Window:_addTaskbarTab(tab, icon)
         Parent = self._taskbarRow
     })
     addCorner(button, UDim.new(0, 10))
-    addStroke(button, Color3.new(1, 1, 1), 0.4)
+    addStroke(button, Color3.new(1, 1, 1), 0.34)
     self:_bindTooltip(button, tab.Name)
     local image
     if icon ~= nil then
@@ -7908,7 +8097,7 @@ function Window:_addTaskbarTab(tab, icon)
     end
     bindHover(button, function()
         if not tab._taskbarActive then
-            tween(button, {BackgroundTransparency = 0.05}, 0.12)
+            tween(button, {BackgroundTransparency = 0.06}, 0.12)
         end
     end, function()
         if not tab._taskbarActive then
@@ -7964,6 +8153,9 @@ function Window:_playCollapseToTaskbar(generation)
     local dockCenter = self:_getTaskbarCenter()
     local gripWasVisible = self._grip and self._grip.Visible or false
 
+    self._syncTaskbarWidth()
+    local targetW = math.max(self.Taskbar.AbsoluteSize.X, 180)
+
     if self.Shadow then
         self.Shadow.Visible = false
     end
@@ -7993,8 +8185,8 @@ function Window:_playCollapseToTaskbar(generation)
         Parent = root
     })
     local clipCorner = addCorner(clipHolder, UDim.new(0, BODY_RADIUS))
-    local clipStroke = addStroke(clipHolder, Color3.new(1, 1, 1), 0.08, 1.5)
-    addFresnelGradient(clipStroke, self._showingSettings and 138 or 42, 0.04, 0.52)
+    local clipStroke = addStroke(clipHolder, Color3.new(1, 1, 1), 0.06, 1.6)
+    addFresnelGradient(clipStroke, self._showingSettings and 138 or 42, 0.02, 0.56)
 
     face.AnchorPoint = Vector2.new(0.5, 0.5)
     face.Position = UDim2.fromScale(0.5, 0.5)
@@ -8009,19 +8201,19 @@ function Window:_playCollapseToTaskbar(generation)
         Position = UDim2.new(0.5, 0, 0, 0),
         Size = UDim2.new(1, -18, 0, 10),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.6,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 97,
         Parent = root
     })
     addCorner(topBar, UDim.new(1, 0))
-    local topBarStroke = addStroke(topBar, Theme.Stroke, 0.65, 1)
+    local topBarStroke = addStroke(topBar, Color3.new(1, 1, 1), 1, 1.1)
     local topBarCore = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(0.6, 0, 0, 2),
+        Size = UDim2.new(0.62, 0, 0, 2),
         BackgroundColor3 = Theme.Accent,
-        BackgroundTransparency = 0.75,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 98,
         Parent = topBar
@@ -8034,33 +8226,52 @@ function Window:_playCollapseToTaskbar(generation)
         Position = UDim2.new(0.5, 0, 1, 0),
         Size = UDim2.new(1, -18, 0, 10),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = 0.6,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 97,
         Parent = root
     })
     addCorner(bottomBar, UDim.new(1, 0))
-    local bottomBarStroke = addStroke(bottomBar, Theme.Stroke, 0.65, 1)
+    local bottomBarStroke = addStroke(bottomBar, Color3.new(1, 1, 1), 1, 1.1)
     local bottomBarCore = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(0.6, 0, 0, 2),
+        Size = UDim2.new(0.62, 0, 0, 2),
         BackgroundColor3 = Theme.Accent,
-        BackgroundTransparency = 0.75,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 98,
         Parent = bottomBar
     })
     addCorner(bottomBarCore, UDim.new(1, 0))
 
-    local seam = nil
+    local seam = create("Frame", {
+        Name = "CollapseSeam",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.new(1, -24, 0, 2),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 99,
+        Parent = root
+    })
+
+    local taskbar = self.Taskbar
+    local taskbarReady = false
     local cleaned = false
+    local conn
+
     local function cleanup(isFinal)
         if cleaned then
             return
         end
         cleaned = true
         self._collapseCleanup = nil
+        if conn then
+            conn:Disconnect()
+            conn = nil
+        end
         if seam and seam.Parent then
             seam:Destroy()
         end
@@ -8083,7 +8294,7 @@ function Window:_playCollapseToTaskbar(generation)
             face.GroupTransparency = 0
         end
         if faceStroke and faceStroke.Parent then
-            faceStroke.Transparency = 0.08
+            faceStroke.Transparency = 0.06
         end
         if self._grip and self._grip.Parent then
             self._grip.Visible = gripWasVisible
@@ -8105,67 +8316,85 @@ function Window:_playCollapseToTaskbar(generation)
         cleanup(false)
     end
 
-    tween(topBar, {BackgroundTransparency = 0.04}, 0.12)
-    tween(topBarStroke, {Transparency = 0.2}, 0.12)
-    tween(topBarCore, {BackgroundTransparency = 0.3}, 0.12)
-    tween(bottomBar, {BackgroundTransparency = 0.04}, 0.12)
-    tween(bottomBarStroke, {Transparency = 0.2}, 0.12)
-    tween(bottomBarCore, {BackgroundTransparency = 0.3}, 0.12)
-    tween(root, {Size = UDim2.fromOffset(startW, 14)}, 0.42, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut)
-    tween(clipCorner, {CornerRadius = UDim.new(0, 7)}, 0.42, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut)
-
-    task.delay(0.18, function()
-        if self._stateGeneration ~= generation or self._destroyed or cleaned then
-            return
-        end
-        tween(face, {GroupTransparency = 1}, 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-        tween(clipHolder, {BackgroundTransparency = 0.12}, 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-    end)
-
-    task.delay(0.42, function()
+    local startedAt = os.clock()
+    conn = RunService.RenderStepped:Connect(function()
         if self._stateGeneration ~= generation or self._destroyed or cleaned then
             cleanup(false)
             return
         end
-        seam = create("Frame", {
-            Name = "CollapseSeam",
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(0.5, 0.5),
-            Size = UDim2.new(1, -24, 0, 2),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BackgroundTransparency = 0.08,
-            BorderSizePixel = 0,
-            ZIndex = 99,
-            Parent = root
-        })
-        tween(seam, {Size = UDim2.new(0.35, 0, 0, 1), BackgroundTransparency = 1}, 0.28, Enum.EasingStyle.Quad)
-
-        self._syncTaskbarWidth()
-        local targetW = math.max(self.Taskbar.AbsoluteSize.X, 180)
-        tween(root, {Size = UDim2.fromOffset(targetW, TASKBAR_HEIGHT), Position = UDim2.fromOffset(dockCenter.X, dockCenter.Y)}, 0.44, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-        tween(self.Scale, {Scale = 1}, 0.44, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-        tween(clipCorner, {CornerRadius = UDim.new(0, TASKBAR_HEIGHT / 2)}, 0.4, Enum.EasingStyle.Quint)
-
-        tween(topBar, {BackgroundTransparency = 1}, 0.26)
-        tween(topBarStroke, {Transparency = 1}, 0.22)
-        tween(topBarCore, {BackgroundTransparency = 1}, 0.22)
-        tween(bottomBar, {BackgroundTransparency = 1}, 0.26)
-        tween(bottomBarStroke, {Transparency = 1}, 0.22)
-        tween(bottomBarCore, {BackgroundTransparency = 1}, 0.22)
-    end)
-
-    task.delay(0.8, function()
-        if self._stateGeneration ~= generation or self._destroyed or cleaned then
-            cleanup(false)
-            return
+        local elapsed = os.clock() - startedAt
+        if elapsed < 0.34 then
+            local pClose = easeInOutQuart(segT(elapsed, 0, 0.34))
+            local curH = lerpNum(startH, 14, pClose)
+            local curCorner = lerpNum(BODY_RADIUS, 7, pClose)
+            root.Size = UDim2.fromOffset(startW, curH)
+            root.Position = UDim2.fromOffset(curCenter.X, curCenter.Y)
+            self.Scale.Scale = fitScale
+            clipCorner.CornerRadius = UDim.new(0, curCorner)
+            local faceFade = easeInOutCubic(segT(elapsed, 0.12, 0.22))
+            face.GroupTransparency = faceFade
+            clipHolder.BackgroundTransparency = lerpNum(1, 0.12, faceFade)
+        else
+            local pMorph = easeInOutQuint(segT(elapsed, 0.34, 0.3))
+            local curW = lerpNum(startW, targetW, pMorph)
+            local curH = lerpNum(14, TASKBAR_HEIGHT, pMorph)
+            local curX = lerpNum(curCenter.X, dockCenter.X, pMorph)
+            local curY = lerpNum(curCenter.Y, dockCenter.Y, pMorph)
+            root.Size = UDim2.fromOffset(curW, curH)
+            root.Position = UDim2.fromOffset(curX, curY)
+            self.Scale.Scale = lerpNum(fitScale, 1, pMorph)
+            clipCorner.CornerRadius = UDim.new(0, lerpNum(7, TASKBAR_HEIGHT / 2, pMorph))
+            face.GroupTransparency = 1
+            clipHolder.BackgroundTransparency = 0.12
         end
-        self:_animateTaskbarIn(true)
-        tween(clipHolder, {GroupTransparency = 1, BackgroundTransparency = 1}, 0.18, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-        tween(clipStroke, {Transparency = 1}, 0.16)
-    end)
 
-    task.delay(1.0, function()
-        cleanup(true)
+        local barAlpha
+        if elapsed < 0.34 then
+            local pIn = easeOutQuad(segT(elapsed, 0, 0.1))
+            barAlpha = lerpNum(1, 0.04, pIn)
+        else
+            local pOut = easeOutCubic(segT(elapsed, 0.34, 0.2))
+            barAlpha = lerpNum(0.04, 1, pOut)
+        end
+        topBar.BackgroundTransparency = barAlpha
+        topBarStroke.Transparency = lerpNum(0.18, 1, barAlpha)
+        topBarCore.BackgroundTransparency = lerpNum(0.28, 1, barAlpha)
+        bottomBar.BackgroundTransparency = barAlpha
+        bottomBarStroke.Transparency = lerpNum(0.18, 1, barAlpha)
+        bottomBarCore.BackgroundTransparency = lerpNum(0.28, 1, barAlpha)
+
+        if elapsed >= 0.33 and elapsed <= 0.58 then
+            local pSeam = easeOutCubic(segT(elapsed, 0.33, 0.25))
+            seam.Size = UDim2.new(lerpNum(0.95, 0.3, pSeam), 0, 0, lerpNum(2, 1, pSeam))
+            seam.BackgroundTransparency = lerpNum(0.06, 1, pSeam)
+        else
+            seam.BackgroundTransparency = 1
+        end
+
+        if elapsed >= 0.54 then
+            if not taskbarReady then
+                taskbarReady = true
+                taskbar.Position = self._taskbarBase
+                self._taskbarBar.GroupTransparency = 1
+                self._taskbarStroke.Transparency = 1
+                self._taskbarShadow.ImageTransparency = 1
+                taskbar.Visible = true
+            end
+            local pHand = easeOutCubic(segT(elapsed, 0.54, 0.18))
+            self._taskbarBar.GroupTransparency = 1 - pHand
+            self._taskbarStroke.Transparency = lerpNum(1, 0.06, pHand)
+            self._taskbarShadow.ImageTransparency = lerpNum(1, 0.72, pHand)
+            clipHolder.GroupTransparency = pHand
+            clipHolder.BackgroundTransparency = lerpNum(0.12, 1, pHand)
+            clipStroke.Transparency = lerpNum(0.06, 1, pHand)
+        end
+
+        if elapsed >= 0.72 then
+            self._taskbarBar.GroupTransparency = 0
+            self._taskbarStroke.Transparency = 0.06
+            self._taskbarShadow.ImageTransparency = 0.72
+            cleanup(true)
+        end
     end)
 end
 
@@ -8198,15 +8427,15 @@ function Window:_playMorphToIcon(generation)
         self.Shadow.Visible = false
     end
     playSound("Poof")
-    tween(root, {Position = UDim2.fromOffset(iconCenter.X, iconCenter.Y)}, 0.42, Enum.EasingStyle.Exponential)
-    tween(self.Scale, {Scale = 0.08}, 0.42, Enum.EasingStyle.Exponential)
+    tween(root, {Position = UDim2.fromOffset(iconCenter.X, iconCenter.Y)}, 0.42, Enum.EasingStyle.Quint)
+    tween(self.Scale, {Scale = 0.08}, 0.42, Enum.EasingStyle.Quint)
     if faceCorner then
         tween(faceCorner, {CornerRadius = UDim.new(0, 220)}, 0.34, Enum.EasingStyle.Quint)
     end
     if innerCorner then
         tween(innerCorner, {CornerRadius = UDim.new(0, 220)}, 0.34, Enum.EasingStyle.Quint)
     end
-    tween(face, {GroupTransparency = 1}, 0.3, Enum.EasingStyle.Quad)
+    tween(face, {GroupTransparency = 1}, 0.28, Enum.EasingStyle.Quad)
     tween(faceStroke, {Transparency = 1}, 0.24)
     task.delay(0.24, function()
         if self._stateGeneration ~= generation or self._destroyed then
@@ -8253,16 +8482,16 @@ function Window:_playMorphFromIcon(generation)
     if self.Shadow then
         self.Shadow.Visible = false
     end
-    tween(root, {Position = UDim2.fromOffset(targetCenter.X, targetCenter.Y)}, 0.46, Enum.EasingStyle.Exponential)
-    tween(self.Scale, {Scale = fitScale}, 0.46, Enum.EasingStyle.Exponential)
+    tween(root, {Position = UDim2.fromOffset(targetCenter.X, targetCenter.Y)}, 0.46, Enum.EasingStyle.Quint)
+    tween(self.Scale, {Scale = fitScale}, 0.46, Enum.EasingStyle.Quint)
     if faceCorner then
         tween(faceCorner, {CornerRadius = UDim.new(0, BODY_RADIUS)}, 0.36, Enum.EasingStyle.Quint)
     end
     if innerCorner then
         tween(innerCorner, {CornerRadius = UDim.new(0, BODY_RADIUS - 1)}, 0.36, Enum.EasingStyle.Quint)
     end
-    tween(face, {GroupTransparency = 0}, 0.34, Enum.EasingStyle.Exponential)
-    tween(faceStroke, {Transparency = 0.08}, 0.28)
+    tween(face, {GroupTransparency = 0}, 0.34, Enum.EasingStyle.Quint)
+    tween(faceStroke, {Transparency = 0.06}, 0.28)
     task.delay(0.48, function()
         self._animatingHide = false
         if self._stateGeneration ~= generation or self._destroyed then
@@ -8328,8 +8557,8 @@ function Window:_playExpandFromTaskbar(generation)
         Parent = root
     })
     local clipCorner = addCorner(clipHolder, UDim.new(0, TASKBAR_HEIGHT / 2))
-    local clipStroke = addStroke(clipHolder, Color3.new(1, 1, 1), 1, 1.5)
-    addFresnelGradient(clipStroke, self._showingSettings and 138 or 42, 0.04, 0.52)
+    local clipStroke = addStroke(clipHolder, Color3.new(1, 1, 1), 1, 1.6)
+    addFresnelGradient(clipStroke, self._showingSettings and 138 or 42, 0.02, 0.56)
 
     face.AnchorPoint = Vector2.new(0.5, 0.5)
     face.Position = UDim2.fromScale(0.5, 0.5)
@@ -8350,11 +8579,11 @@ function Window:_playExpandFromTaskbar(generation)
         Parent = root
     })
     addCorner(topBar, UDim.new(1, 0))
-    local topBarStroke = addStroke(topBar, Theme.Stroke, 1, 1)
+    local topBarStroke = addStroke(topBar, Color3.new(1, 1, 1), 1, 1.1)
     local topBarCore = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(0.6, 0, 0, 2),
+        Size = UDim2.new(0.62, 0, 0, 2),
         BackgroundColor3 = Theme.Accent,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -8375,11 +8604,11 @@ function Window:_playExpandFromTaskbar(generation)
         Parent = root
     })
     addCorner(bottomBar, UDim.new(1, 0))
-    local bottomBarStroke = addStroke(bottomBar, Theme.Stroke, 1, 1)
+    local bottomBarStroke = addStroke(bottomBar, Color3.new(1, 1, 1), 1, 1.1)
     local bottomBarCore = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(0.6, 0, 0, 2),
+        Size = UDim2.new(0.62, 0, 0, 2),
         BackgroundColor3 = Theme.Accent,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -8389,12 +8618,18 @@ function Window:_playExpandFromTaskbar(generation)
     addCorner(bottomBarCore, UDim.new(1, 0))
 
     local cleaned = false
+    local conn
+
     local function cleanup()
         if cleaned then
             return
         end
         cleaned = true
         self._collapseCleanup = nil
+        if conn then
+            conn:Disconnect()
+            conn = nil
+        end
         if topBar and topBar.Parent then
             topBar:Destroy()
         end
@@ -8414,7 +8649,7 @@ function Window:_playExpandFromTaskbar(generation)
             face.GroupTransparency = 0
         end
         if faceStroke and faceStroke.Parent then
-            faceStroke.Transparency = 0.08
+            faceStroke.Transparency = 0.06
         end
         if self._grip and self._grip.Parent then
             self._grip.Visible = gripWasVisible
@@ -8431,52 +8666,65 @@ function Window:_playExpandFromTaskbar(generation)
     end
     self._collapseCleanup = cleanup
 
-    self:_animateTaskbarOut(true)
-    tween(clipHolder, {GroupTransparency = 0}, 0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-    tween(clipStroke, {Transparency = 0.08}, 0.16)
-    tween(root, {Size = UDim2.fromOffset(startW, 14), Position = UDim2.fromOffset(targetCenter.X, targetCenter.Y)}, 0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-    tween(self.Scale, {Scale = fitScale}, 0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-    tween(clipCorner, {CornerRadius = UDim.new(0, 7)}, 0.34, Enum.EasingStyle.Quint)
-    tween(topBar, {BackgroundTransparency = 0.04}, 0.22)
-    tween(topBarStroke, {Transparency = 0.2}, 0.22)
-    tween(topBarCore, {BackgroundTransparency = 0.3}, 0.22)
-    tween(bottomBar, {BackgroundTransparency = 0.04}, 0.22)
-    tween(bottomBarStroke, {Transparency = 0.2}, 0.22)
-    tween(bottomBarCore, {BackgroundTransparency = 0.3}, 0.22)
-
-    task.delay(0.34, function()
+    local startedAt = os.clock()
+    conn = RunService.RenderStepped:Connect(function()
         if self._stateGeneration ~= generation or self._destroyed or cleaned then
             cleanup()
             return
         end
-        tween(root, {Size = UDim2.fromOffset(startW, startH)}, 0.44, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut)
-        tween(clipCorner, {CornerRadius = UDim.new(0, BODY_RADIUS)}, 0.42, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut)
-        tween(clipHolder, {BackgroundTransparency = 1}, 0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-        tween(face, {GroupTransparency = 0}, 0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-    end)
+        local elapsed = os.clock() - startedAt
+        local pOut = easeOutQuad(segT(elapsed, 0, 0.14))
+        self._taskbarBar.GroupTransparency = pOut
+        self._taskbarStroke.Transparency = lerpNum(0.06, 1, pOut)
+        self._taskbarShadow.ImageTransparency = lerpNum(0.72, 1, pOut)
 
-    task.delay(0.6, function()
-        if self._stateGeneration ~= generation or self._destroyed or cleaned then
-            return
-        end
-        tween(topBar, {BackgroundTransparency = 1}, 0.18)
-        tween(topBarStroke, {Transparency = 1}, 0.16)
-        tween(topBarCore, {BackgroundTransparency = 1}, 0.16)
-        tween(bottomBar, {BackgroundTransparency = 1}, 0.18)
-        tween(bottomBarStroke, {Transparency = 1}, 0.16)
-        tween(bottomBarCore, {BackgroundTransparency = 1}, 0.16)
-    end)
+        local pFadeIn = easeOutCubic(segT(elapsed, 0, 0.12))
+        clipHolder.GroupTransparency = 1 - pFadeIn
+        clipStroke.Transparency = lerpNum(1, 0.06, pFadeIn)
 
-    task.delay(0.82, function()
-        cleanup()
-        if self._stateGeneration ~= generation or self._destroyed then
-            return
+        if elapsed < 0.26 then
+            local pMorph = easeInOutQuint(segT(elapsed, 0, 0.26))
+            root.Size = UDim2.fromOffset(lerpNum(barW, startW, pMorph), lerpNum(TASKBAR_HEIGHT, 14, pMorph))
+            root.Position = UDim2.fromOffset(lerpNum(dockCenter.X, targetCenter.X, pMorph), lerpNum(dockCenter.Y, targetCenter.Y, pMorph))
+            self.Scale.Scale = lerpNum(1, fitScale, pMorph)
+            clipCorner.CornerRadius = UDim.new(0, lerpNum(TASKBAR_HEIGHT / 2, 7, pMorph))
+            face.GroupTransparency = 1
+            clipHolder.BackgroundTransparency = 0.12
+        else
+            local pOpen = easeInOutQuart(segT(elapsed, 0.26, 0.36))
+            root.Size = UDim2.fromOffset(startW, lerpNum(14, startH, pOpen))
+            root.Position = UDim2.fromOffset(targetCenter.X, targetCenter.Y)
+            self.Scale.Scale = fitScale
+            clipCorner.CornerRadius = UDim.new(0, lerpNum(7, BODY_RADIUS, pOpen))
+            local pFace = easeOutCubic(segT(elapsed, 0.28, 0.28))
+            face.GroupTransparency = 1 - pFace
+            clipHolder.BackgroundTransparency = lerpNum(0.12, 1, pFace)
         end
-        if self.Mode3D == "Mouse Tilt (from 3D)" and workspace.CurrentCamera then
-            self:_enterLive3D()
+
+        local barAlpha
+        if elapsed < 0.44 then
+            local pBarIn = easeOutQuad(segT(elapsed, 0.08, 0.16))
+            barAlpha = lerpNum(1, 0.04, pBarIn)
+        else
+            local pBarOut = easeOutCubic(segT(elapsed, 0.44, 0.16))
+            barAlpha = lerpNum(0.04, 1, pBarOut)
         end
-        self:_syncShadowVisibility()
-        self:_sweepShine()
+        topBar.BackgroundTransparency = barAlpha
+        topBarStroke.Transparency = lerpNum(0.18, 1, barAlpha)
+        topBarCore.BackgroundTransparency = lerpNum(0.28, 1, barAlpha)
+        bottomBar.BackgroundTransparency = barAlpha
+        bottomBarStroke.Transparency = lerpNum(0.18, 1, barAlpha)
+        bottomBarCore.BackgroundTransparency = lerpNum(0.28, 1, barAlpha)
+
+        if elapsed >= 0.64 then
+            self.Taskbar.Visible = false
+            cleanup()
+            if self.Mode3D == "Mouse Tilt (from 3D)" and workspace.CurrentCamera then
+                self:_enterLive3D()
+            end
+            self:_syncShadowVisibility()
+            self:_sweepShine()
+        end
     end)
 end
 
@@ -8497,8 +8745,8 @@ function Window:_animateWindowIn(fromTaskbar, generation)
         face.GroupTransparency = 1
         faceStroke.Transparency = 1
         self:_enterLive3D()
-        tween(face, {GroupTransparency = 0}, 0.34, Enum.EasingStyle.Exponential)
-        tween(faceStroke, {Transparency = 0.08}, 0.32)
+        tween(face, {GroupTransparency = 0}, 0.34, Enum.EasingStyle.Quint)
+        tween(faceStroke, {Transparency = 0.06}, 0.32)
         task.delay(0.28, function()
             if not self._destroyed and self.Open then
                 self:_sweepShine()
@@ -8511,8 +8759,8 @@ function Window:_animateWindowIn(fromTaskbar, generation)
     local fitScale = self._fitScale or 1
     local basePosition = self._basePosition
     if not root.Visible then
-        scale.Scale = fitScale * 0.9
-        root.Position = basePosition + UDim2.fromOffset(0, 20)
+        scale.Scale = fitScale * 0.92
+        root.Position = basePosition + UDim2.fromOffset(0, 18)
         face.GroupTransparency = 1
         faceStroke.Transparency = 1
         root.Visible = true
@@ -8523,10 +8771,10 @@ function Window:_animateWindowIn(fromTaskbar, generation)
             self:_sweepShine()
         end
     end)
-    tween(scale, {Scale = fitScale}, 0.48, Enum.EasingStyle.Exponential)
-    tween(root, {Position = basePosition}, 0.48, Enum.EasingStyle.Exponential)
-    tween(face, {GroupTransparency = 0}, 0.32)
-    tween(faceStroke, {Transparency = 0.08}, 0.32)
+    tween(scale, {Scale = fitScale}, 0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+    tween(root, {Position = basePosition}, 0.46, Enum.EasingStyle.Quint)
+    tween(face, {GroupTransparency = 0}, 0.3)
+    tween(faceStroke, {Transparency = 0.06}, 0.3)
 end
 
 function Window:_animateTaskbarIn(inPlace)
@@ -8540,14 +8788,14 @@ function Window:_animateTaskbarIn(inPlace)
     taskbar.Visible = true
     local d = inPlace and 0.18 or 0.3
     tween(self._taskbarBar, {GroupTransparency = 0}, d, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-    tween(self._taskbarStroke, {Transparency = 0.08}, d)
-    tween(self._taskbarShadow, {ImageTransparency = 0.7}, d + 0.12)
+    tween(self._taskbarStroke, {Transparency = 0.06}, d)
+    tween(self._taskbarShadow, {ImageTransparency = 0.72}, d + 0.12)
 end
 
 function Window:_animateTaskbarOut(inPlace)
     local d = inPlace and 0.18 or 0.24
     if not inPlace then
-        tween(self.Taskbar, {Position = UDim2.new(self._taskbarBase.X.Scale, self._taskbarBase.X.Offset, 0, -40)}, d, Enum.EasingStyle.Exponential)
+        tween(self.Taskbar, {Position = UDim2.new(self._taskbarBase.X.Scale, self._taskbarBase.X.Offset, 0, -40)}, d, Enum.EasingStyle.Quint)
     end
     tween(self._taskbarBar, {GroupTransparency = 1}, d)
     tween(self._taskbarStroke, {Transparency = 1}, d * 0.85)
@@ -8586,9 +8834,9 @@ function Window:_setState(state)
     end
     local cleanupDelay = 0.66
     if state == "Taskbar" and previous == "Open" then
-        cleanupDelay = 1.04
+        cleanupDelay = 0.76
     elseif state == "Open" and previous == "Taskbar" then
-        cleanupDelay = 0.88
+        cleanupDelay = 0.68
     end
     if state == "Open" then
         if previous == "Taskbar" then
@@ -8715,19 +8963,19 @@ local function popIn(o, d, f)
         end
         local ps = create("UIScale", {Scale = 0.94, Parent = o})
         o.Visible = true
-        tween(ps, {Scale = 1}, 0.4, Enum.EasingStyle.Exponential)
-        task.delay(0.42, function()
+        tween(ps, {Scale = 1}, 0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        task.delay(0.44, function()
             ps:Destroy()
         end)
     end)
 end
 
 local function popScale(o, d)
-    local p = create("UIScale", {Scale = 0.94, Parent = o})
+    local p = create("UIScale", {Scale = 0.95, Parent = o})
     task.delay(d, function()
         if p.Parent then
-            tween(p, {Scale = 1}, 0.42, Enum.EasingStyle.Exponential)
-            task.delay(0.44, function()
+            tween(p, {Scale = 1}, 0.4, Enum.EasingStyle.Quint)
+            task.delay(0.42, function()
                 p:Destroy()
             end)
         end
@@ -8741,7 +8989,7 @@ function Window:_revealCards(tab, delay)
     local i = 0
     for _, c in ipairs(tab.List:GetChildren()) do
         if c:IsA("GuiObject") and c.Visible then
-            popScale(c, (delay or 0) + math.min(i * 0.025, 0.25))
+            popScale(c, (delay or 0) + math.min(i * 0.02, 0.22))
             i += 1
         end
     end
@@ -8770,26 +9018,26 @@ function Window:_playIntro(fromLoader)
     if fromLoader then
         scale.Scale = self._fitScale or 1
         root.Position = home
-        tween(body, {GroupTransparency = 0}, 0.34, Enum.EasingStyle.Exponential)
-        tween(self.BodyStroke, {Transparency = 0.08}, 0.32)
+        tween(body, {GroupTransparency = 0}, 0.34, Enum.EasingStyle.Quint)
+        tween(self.BodyStroke, {Transparency = 0.06}, 0.32)
     else
-        root.Position = home + UDim2.fromOffset(0, 22)
-        tween(scale, {Scale = self._fitScale or 1}, 0.5, Enum.EasingStyle.Exponential)
-        tween(root, {Position = home}, 0.5, Enum.EasingStyle.Exponential)
-        tween(body, {GroupTransparency = 0}, 0.36)
-        tween(self.BodyStroke, {Transparency = 0.08}, 0.36)
+        root.Position = home + UDim2.fromOffset(0, 20)
+        tween(scale, {Scale = self._fitScale or 1}, 0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        tween(root, {Position = home}, 0.48, Enum.EasingStyle.Quint)
+        tween(body, {GroupTransparency = 0}, 0.34)
+        tween(self.BodyStroke, {Transparency = 0.06}, 0.34)
     end
     self:_syncShadowVisibility()
     self._basePosition = home
     for i, s in ipairs(self.Sections or {}) do
-        popIn(s.Header, 0.07 + i * 0.045, true)
+        popIn(s.Header, 0.06 + i * 0.04, true)
     end
     for i, t in ipairs(self.Tabs) do
-        popIn(t._button, 0.09 + i * 0.045, true)
+        popIn(t._button, 0.08 + i * 0.04, true)
     end
     self.Indicator.Visible = false
     local ci = table.find(self.Tabs, self.CurrentTab) or rawlen(self.Tabs)
-    task.delay(0.14 + ci * 0.045, function()
+    task.delay(0.14 + ci * 0.04, function()
         if self.CurrentTab then
             self:_placeIndicator(self.CurrentTab)
         end
@@ -8819,18 +9067,19 @@ function Window:_showLoader(options)
     local card = create("CanvasGroup", {
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Theme.GlassTint,
-        BackgroundTransparency = 0.28,
+        BackgroundTransparency = 0.32,
         BorderSizePixel = 0,
         GroupTransparency = 1,
         Parent = loader
     })
-    local cardCorner = addCorner(card, UDim.new(0, 18))
+    local cardCorner = addCorner(card, UDim.new(0, 22))
     local cardStroke = addStroke(card, Color3.new(1, 1, 1), 1, 1.5)
-    addFresnelGradient(cardStroke, 42, 0.06, 0.52)
+    addFresnelGradient(cardStroke, 42, 0.04, 0.56)
     createGlassBackdropBase(card, -1, 1)
     createGlassSheenBand(card, 0)
-    createGlassGrain(card, 0.93, 0)
-    createGlassTopEdge(card, 2, 0.14)
+    createGlassGrain(card, 0.94, 0)
+    createGlassTopEdge(card, 2, 0.08)
+    createGlassBottomEdge(card, 2, 0.42)
     local oh = create("Frame", {Position = UDim2.fromOffset(18, 19), Size = UDim2.fromOffset(56, 56), BackgroundTransparency = 1, Parent = card})
     local oring = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -8865,7 +9114,7 @@ function Window:_showLoader(options)
         BorderSizePixel = 0,
         Parent = oh
     })
-    addCorner(ih, UDim.new(0, 12))
+    addCorner(ih, UDim.new(0, 13))
     local ii = create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
@@ -8879,7 +9128,7 @@ function Window:_showLoader(options)
     })
     applyIcon(ii, options.Icon or Assets.Logo)
     task.delay(0.14, function()
-        tween(ii, {Rotation = 0}, 0.55, Enum.EasingStyle.Exponential)
+        tween(ii, {Rotation = 0}, 0.55, Enum.EasingStyle.Quint)
         tween(ii, {ImageTransparency = 0}, 0.36)
     end)
     createLabel({Position = UDim2.fromOffset(86, 28), Size = UDim2.new(1, -108, 0, 22), Text = options.LoadingTitle or options.Title or "Frost Glass", TextSize = 19, FontFace = Fonts.Bold, Parent = card})
@@ -8913,14 +9162,14 @@ function Window:_showLoader(options)
         }),
         Parent = sh
     })
-    tween(card, {GroupTransparency = 0}, 0.42, Enum.EasingStyle.Exponential)
-    tween(loader, {Position = UDim2.fromScale(0.5, 0.5)}, 0.42, Enum.EasingStyle.Exponential)
-    tween(loaderScale, {Scale = 1}, 0.48, Enum.EasingStyle.Exponential)
+    tween(card, {GroupTransparency = 0}, 0.42, Enum.EasingStyle.Quint)
+    tween(loader, {Position = UDim2.fromScale(0.5, 0.5)}, 0.42, Enum.EasingStyle.Quint)
+    tween(loaderScale, {Scale = 1}, 0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
     local shineT = TweenService:Create(sh, TweenInfo.new(1.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1), {Position = UDim2.fromScale(1, 0)})
     shineT:Play()
     tween(pf, {Size = UDim2.fromScale(0.86, 1)}, duration * 0.8, Enum.EasingStyle.Quart)
     task.spawn(getIconLibrary)
-    local steps = options.LoadingSteps or {"Calibrating frost glass", "Loading monochrome icons", "Preparing nebula audio"}
+    local steps = options.LoadingSteps or {"Calibrating liquid glass", "Loading monochrome icons", "Preparing nebula audio"}
     for i, st in ipairs(steps) do
         task.delay(duration * (i - 1) / rawlen(steps), function()
             if card.Parent then
@@ -8929,7 +9178,7 @@ function Window:_showLoader(options)
         end)
     end
     task.delay(duration, function()
-        tween(pf, {Size = UDim2.fromScale(1, 1)}, 0.24, Enum.EasingStyle.Exponential)
+        tween(pf, {Size = UDim2.fromScale(1, 1)}, 0.24, Enum.EasingStyle.Quint)
         task.delay(0.24, function()
             spinT:Cancel()
             shineT:Cancel()
@@ -8946,15 +9195,15 @@ function Window:_showLoader(options)
             tween(sh, {BackgroundTransparency = 1}, 0.1)
             local fs = self._fitScale or 1
             local ws = self.Root.Size
-            tween(loader, {Size = UDim2.fromOffset(ws.X.Offset * fs, ws.Y.Offset * fs), Position = UDim2.fromScale(0.5, 0.5)}, 0.5, Enum.EasingStyle.Exponential)
-            tween(cardCorner, {CornerRadius = UDim.new(0, BODY_RADIUS)}, 0.5, Enum.EasingStyle.Exponential)
-            tween(loaderScale, {Scale = 1}, 0.5, Enum.EasingStyle.Exponential)
-            task.delay(0.26, function()
+            tween(loader, {Size = UDim2.fromOffset(ws.X.Offset * fs, ws.Y.Offset * fs), Position = UDim2.fromScale(0.5, 0.5)}, 0.48, Enum.EasingStyle.Quint)
+            tween(cardCorner, {CornerRadius = UDim.new(0, BODY_RADIUS)}, 0.48, Enum.EasingStyle.Quint)
+            tween(loaderScale, {Scale = 1}, 0.48, Enum.EasingStyle.Quint)
+            task.delay(0.24, function()
                 self:_playIntro(true)
                 tween(card, {GroupTransparency = 1}, 0.26)
                 tween(cardStroke, {Transparency = 1}, 0.2)
             end)
-            task.delay(0.58, function()
+            task.delay(0.56, function()
                 loader:Destroy()
             end)
         end)
@@ -8972,7 +9221,7 @@ function Window:_fitToScreen(instant)
         if instant then
             self.Scale.Scale = self._fitScale
         else
-            tween(self.Scale, {Scale = self._fitScale}, 0.2)
+            tween(self.Scale, {Scale = self._fitScale}, 0.22)
         end
     end
 end
@@ -8992,7 +9241,7 @@ function Window:_clampToScreen()
     self._centerPx = cl
     if (cl - c).Magnitude > 0.5 then
         self._basePosition = UDim2.fromOffset(cl.X, cl.Y)
-        tween(self.Root, {Position = self._basePosition}, 0.28, Enum.EasingStyle.Exponential)
+        tween(self.Root, {Position = self._basePosition}, 0.3, Enum.EasingStyle.Quint)
     end
 end
 
@@ -9044,19 +9293,19 @@ function Window:_createReopenButton(options)
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Theme.GlassTint,
-        BackgroundTransparency = 0.2,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         GroupTransparency = 1,
         ZIndex = 43,
         Parent = holder
     })
     local orbCorner = addCorner(glassCircle, radius)
-    local orbStroke = addStroke(glassCircle, Color3.new(1, 1, 1), 0.12, 1.5)
-    addFresnelGradient(orbStroke, 42, 0.06, 0.52)
+    local orbStroke = addStroke(glassCircle, Color3.new(1, 1, 1), 0.08, 1.5)
+    addFresnelGradient(orbStroke, 42, 0.04, 0.54)
 
     local baseLayer = createGlassBackdropBase(glassCircle, 42, 1)
     local baseCorner = addCorner(baseLayer, radius)
-    local grainLayer = createGlassGrain(glassCircle, 0.93, 43)
+    local grainLayer = createGlassGrain(glassCircle, 0.94, 43)
     local grainCorner = grainLayer and addCorner(grainLayer, radius) or nil
     local sheenLayer = createGlassSheenBand(glassCircle, 43)
     local sheenCorner = addCorner(sheenLayer, radius)
@@ -9121,11 +9370,11 @@ function Window:_createReopenButton(options)
     table.insert(self._connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateSize))
 
     bindHover(button, function()
-        tween(holderScale, {Scale = 1.08}, 0.16, Enum.EasingStyle.Exponential)
-        tween(orbStroke, {Color = Theme.StrokeHover, Transparency = 0.02}, 0.16)
+        tween(holderScale, {Scale = 1.08}, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        tween(orbStroke, {Color = Color3.new(1, 1, 1), Transparency = 0}, 0.16)
     end, function()
-        tween(holderScale, {Scale = 1}, 0.22, Enum.EasingStyle.Exponential)
-        tween(orbStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.12}, 0.22)
+        tween(holderScale, {Scale = 1}, 0.24, Enum.EasingStyle.Quint)
+        tween(orbStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.08}, 0.24)
     end)
     self:_bindTooltip(button, "Open UI  -  drag to move")
 
@@ -9164,7 +9413,7 @@ function Window:_createReopenButton(options)
     table.insert(self._connections, UserInputService.InputEnded:Connect(function(input)
         if pressing and isPointerPress(input) then
             pressing = false
-            tween(holderScale, {Scale = 1}, 0.28, Enum.EasingStyle.Exponential)
+            tween(holderScale, {Scale = 1}, 0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
             if not moved then
                 playSound("Open")
                 self:Toggle(true)
@@ -9172,9 +9421,9 @@ function Window:_createReopenButton(options)
                 local half = self._reopenSize * 0.5
                 local c = holder.AbsolutePosition + holder.AbsoluteSize * 0.5 - gui.AbsolutePosition
                 if c.X < gui.AbsoluteSize.X * 0.22 then
-                    tween(holder, {Position = UDim2.fromOffset(edgeMargin + half, c.Y)}, 0.3, Enum.EasingStyle.Exponential)
+                    tween(holder, {Position = UDim2.fromOffset(edgeMargin + half, c.Y)}, 0.34, Enum.EasingStyle.Quint)
                 elseif c.X > gui.AbsoluteSize.X * 0.78 then
-                    tween(holder, {Position = UDim2.fromOffset(gui.AbsoluteSize.X - edgeMargin - half, c.Y)}, 0.3, Enum.EasingStyle.Exponential)
+                    tween(holder, {Position = UDim2.fromOffset(gui.AbsoluteSize.X - edgeMargin - half, c.Y)}, 0.34, Enum.EasingStyle.Quint)
                 end
             end
         end
@@ -9195,12 +9444,12 @@ function Window:_updateReopenButton()
             self._reopenOrb.GroupTransparency = 1
             tween(self._reopenOrb, {GroupTransparency = 0}, 0.24)
         end
-        tween(self._reopenScale, {Scale = 1}, 0.4, Enum.EasingStyle.Exponential)
+        tween(self._reopenScale, {Scale = 1}, 0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
     else
         if self._reopenOrb then
             tween(self._reopenOrb, {GroupTransparency = 1}, 0.18)
         end
-        tween(self._reopenScale, {Scale = 0.01}, 0.22, Enum.EasingStyle.Exponential)
+        tween(self._reopenScale, {Scale = 0.01}, 0.22, Enum.EasingStyle.Quint)
         task.delay(0.24, function()
             if self._reopenToken == token then
                 holder.Visible = false
@@ -9217,7 +9466,7 @@ function Window:_createOpenButton(options)
         Size = UDim2.fromOffset(0, 40),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundColor3 = Theme.Card,
-        BackgroundTransparency = 0.22,
+        BackgroundTransparency = 0.24,
         BorderSizePixel = 0,
         Text = "",
         AutoButtonColor = false,
@@ -9225,7 +9474,7 @@ function Window:_createOpenButton(options)
         Parent = gui
     })
     addCorner(btn, UDim.new(1, 0))
-    addStroke(btn, Color3.new(1, 1, 1), 0.25, 1.2)
+    addStroke(btn, Color3.new(1, 1, 1), 0.22, 1.3)
     addGradient(btn, Theme.SkyMiddle, Theme.Card, 90)
     addPadding(btn, 12, 16)
     local bi = create("ImageLabel", {
@@ -9530,14 +9779,14 @@ function Window:_createTooltip()
         Size = UDim2.fromOffset(0, 26),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundColor3 = Theme.Text,
-        BackgroundTransparency = 0.06,
+        BackgroundTransparency = 0.08,
         BorderSizePixel = 0,
         GroupTransparency = 1,
         Visible = false,
         ZIndex = 60,
         Parent = self.Gui
     })
-    addCorner(tip, UDim.new(0, 8))
+    addCorner(tip, UDim.new(0, 9))
     addStroke(tip, Color3.new(1, 1, 1), 0.72)
     addPadding(tip, 10, 10)
     self._tooltipLabel = createLabel({
@@ -9628,14 +9877,17 @@ end
 
 function Window:_setUnread(count)
     self._unread = count
-    if count <= 0 then
-        self._badge.Visible = false
-    else
-        self._badge.Visible = true
-        self._badgeLabel.Text = count > 9 and "9+" or tostring(count)
+    if self._badge and self._badge.Parent then
+        if count <= 0 then
+            self._badge.Visible = false
+        else
+            self._badge.Visible = true
+            self._badgeLabel.Text = count > 9 and "9+" or tostring(count)
+        end
     end
-    if self._reopenStatusDot then
-        self._reopenStatusDot.Visible = count > 0 or (self._hudCount and tonumber(self._hudCount.Text) and tonumber(self._hudCount.Text) > 0)
+    if self._reopenStatusDot and self._reopenStatusDot.Parent then
+        local hudCount = self._hudCount and tonumber(self._hudCount.Text) or 0
+        self._reopenStatusDot.Visible = count > 0 or hudCount > 0
     end
 end
 
@@ -9702,8 +9954,8 @@ function Window:_sweepShine()
     end
     local band = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(-0.2, 0, 0.5, 0),
-        Size = UDim2.new(0, 148, 1.85, 0),
+        Position = UDim2.new(-0.22, 0, 0.5, 0),
+        Size = UDim2.new(0, 168, 1.9, 0),
         Rotation = 16,
         BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
@@ -9713,13 +9965,13 @@ function Window:_sweepShine()
     create("UIGradient", {
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(0.5, 0.74),
+            NumberSequenceKeypoint.new(0.5, 0.68),
             NumberSequenceKeypoint.new(1, 1)
         }),
         Parent = band
     })
-    tween(band, {Position = UDim2.new(1.2, 0, 0.5, 0)}, 0.88, Enum.EasingStyle.Exponential)
-    task.delay(0.92, function()
+    tween(band, {Position = UDim2.new(1.22, 0, 0.5, 0)}, 0.9, Enum.EasingStyle.Quint)
+    task.delay(0.94, function()
         band:Destroy()
     end)
 end
@@ -9730,10 +9982,10 @@ function Window:Pulse()
     end
     if not self._in3D then
         local fs = self._fitScale or 1
-        tween(self.Scale, {Scale = fs * 1.04}, 0.14, Enum.EasingStyle.Quad)
+        tween(self.Scale, {Scale = fs * 1.035}, 0.14, Enum.EasingStyle.Quad)
         task.delay(0.14, function()
             if not self._destroyed and self.Open then
-                tween(self.Scale, {Scale = fs}, 0.42, Enum.EasingStyle.Exponential)
+                tween(self.Scale, {Scale = fs}, 0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
             end
         end)
     end
@@ -9852,11 +10104,11 @@ function Window:_clickBurst(pos, layer)
         f.Size = UDim2.fromOffset(8, 8)
         s.Color = Color3.new(1, 1, 1)
         s.Thickness = 1.8
-        s.Transparency = 0.25
+        s.Transparency = 0.2
         f.Visible = true
-        tween(f, {Size = UDim2.fromOffset(78, 78)}, 0.5, Enum.EasingStyle.Exponential)
-        tween(s, {Transparency = 1, Color = Theme.AccentSoft}, 0.5, Enum.EasingStyle.Exponential)
-        task.delay(0.54, function()
+        tween(f, {Size = UDim2.fromOffset(84, 84)}, 0.52, Enum.EasingStyle.Exponential)
+        tween(s, {Transparency = 1, Color = Theme.AccentSoft}, 0.52, Enum.EasingStyle.Exponential)
+        task.delay(0.56, function()
             ring.Busy = false
             f.Visible = false
         end)
@@ -9889,11 +10141,11 @@ end
 
 function Window:_createBackdrop(options)
     self.ScreenEffects = options.ScreenEffects ~= false
-    self.BlurSize = options.BlurSize or 16
+    self.BlurSize = options.BlurSize or 22
     local wash = create("Frame", {
         Name = "Backdrop",
         Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = rgb(240, 240, 242),
+        BackgroundColor3 = rgb(242, 244, 248),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Visible = false,
@@ -9902,9 +10154,9 @@ function Window:_createBackdrop(options)
     })
     create("UIGradient", {
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, rgb(248, 248, 250)),
-            ColorSequenceKeypoint.new(0.5, rgb(232, 232, 236)),
-            ColorSequenceKeypoint.new(1, rgb(242, 242, 244))
+            ColorSequenceKeypoint.new(0, rgb(252, 253, 255)),
+            ColorSequenceKeypoint.new(0.5, rgb(236, 239, 245)),
+            ColorSequenceKeypoint.new(1, rgb(244, 246, 250))
         }),
         Rotation = 45,
         Parent = wash
@@ -9932,7 +10184,7 @@ function Window:_updateBackdrop()
     if on then
         if self._blur then
             self._blur.Enabled = true
-            tween(self._blur, {Size = self.BlurSize}, 0.55, Enum.EasingStyle.Exponential)
+            tween(self._blur, {Size = self.BlurSize}, 0.55, Enum.EasingStyle.Quint)
         end
         if self._in3D then
             tween(backdrop, {BackgroundTransparency = 1}, 0.2)
@@ -9943,7 +10195,7 @@ function Window:_updateBackdrop()
             end)
         else
             backdrop.Visible = true
-            tween(backdrop, {BackgroundTransparency = 0.92}, 0.5)
+            tween(backdrop, {BackgroundTransparency = 0.94}, 0.5)
         end
     else
         if self._blur then
@@ -10260,7 +10512,7 @@ function Window:SetCloudCursor(e)
             end)
             self:_listen("Ended", function(i)
                 if self._cursor and isPointerPress(i) then
-                    tween(self._cursor.Scale, {Scale = 1}, 0.3, Enum.EasingStyle.Exponential)
+                    tween(self._cursor.Scale, {Scale = 1}, 0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
                 end
             end)
         end
@@ -10330,15 +10582,15 @@ local function createStatCard(parent, order, icon, title, window)
     local card = create("Frame", {
         Size = UDim2.new(0.5, -4, 0, 62),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = window.LiquidGlass and math.clamp(window.GlassOpacity + 0.08, 0.08, 0.68) or (window.HasCustomBg and 0.24 or 0),
+        BackgroundTransparency = window.LiquidGlass and math.clamp(window.GlassOpacity + 0.08, 0.14, 0.72) or (window.HasCustomBg and 0.24 or 0),
         BorderSizePixel = 0,
         LayoutOrder = order,
         Parent = parent
     })
     addCorner(card)
     addGradient(card, Theme.Card, Theme.CardShade, 90)
-    local st = addStroke(card, Theme.Stroke, 0.18)
-    local edge = createGlassTopEdge(card, 1, window.LiquidGlass and 0.16 or 1)
+    local st = addStroke(card, Theme.Stroke, 0.2)
+    local edge = createGlassTopEdge(card, 1, window.LiquidGlass and 0.1 or 1)
     table.insert(window._glassCards, {Frame = card, Stroke = st, Edge = edge})
     card:SetAttribute("NoDrag", true)
     local tx = 14
@@ -10347,12 +10599,12 @@ local function createStatCard(parent, order, icon, title, window)
             Position = UDim2.fromOffset(12, 17),
             Size = UDim2.fromOffset(28, 28),
             BackgroundColor3 = Theme.Surface,
-            BackgroundTransparency = 0.2,
+            BackgroundTransparency = 0.22,
             BorderSizePixel = 0,
             Parent = card
         })
-        addCorner(ch, UDim.new(0, 8))
-        addStroke(ch, Color3.new(1, 1, 1), 0.35)
+        addCorner(ch, UDim.new(0, 9))
+        addStroke(ch, Color3.new(1, 1, 1), 0.28)
         createIcon(ch, icon, Theme.Text, UDim2.new(0.5, -8, 0.5, 0))
         tx = 50
     end
@@ -10415,7 +10667,7 @@ local function slideIn(layer, baseY)
     layer.GroupTransparency = 1
     layer.Position = UDim2.fromOffset(0, baseY + 12)
     layer.Visible = true
-    tween(layer, {GroupTransparency = 0, Position = UDim2.fromOffset(0, baseY)}, 0.34, Enum.EasingStyle.Exponential)
+    tween(layer, {GroupTransparency = 0, Position = UDim2.fromOffset(0, baseY)}, 0.34, Enum.EasingStyle.Quint)
 end
 
 function Window:_buildHome(options)
@@ -10436,7 +10688,7 @@ function Window:_buildHome(options)
     local gc = create("Frame", {
         Size = UDim2.new(1, 0, 0, 66),
         BackgroundColor3 = Color3.new(1, 1, 1),
-        BackgroundTransparency = self.LiquidGlass and math.clamp(self.GlassOpacity + 0.06, 0.06, 0.64) or (self.HasCustomBg and 0.24 or 0),
+        BackgroundTransparency = self.LiquidGlass and math.clamp(self.GlassOpacity + 0.06, 0.12, 0.68) or (self.HasCustomBg and 0.24 or 0),
         BorderSizePixel = 0,
         ClipsDescendants = true,
         LayoutOrder = 2,
@@ -10445,8 +10697,8 @@ function Window:_buildHome(options)
     gc:SetAttribute("NoDrag", true)
     addCorner(gc)
     addGradient(gc, Theme.Card, Theme.CardShade, 0)
-    local gcS = addStroke(gc, Theme.Stroke, 0.18)
-    local gcE = createGlassTopEdge(gc, 2, self.LiquidGlass and 0.16 or 1)
+    local gcS = addStroke(gc, Theme.Stroke, 0.2)
+    local gcE = createGlassTopEdge(gc, 2, self.LiquidGlass and 0.1 or 1)
     table.insert(self._glassCards, {Frame = gc, Stroke = gcS, Edge = gcE})
     createGlassSheenBand(gc, 1)
     local av = create("ImageLabel", {
@@ -10458,7 +10710,7 @@ function Window:_buildHome(options)
         Parent = gc
     })
     addCorner(av, UDim.new(0, 11))
-    addStroke(av, Color3.new(1, 1, 1), 0.18, 1.4)
+    addStroke(av, Color3.new(1, 1, 1), 0.16, 1.4)
     task.spawn(function()
         local ok, th = pcall(function()
             return Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
@@ -10564,14 +10816,14 @@ function Window:_buildHome(options)
                     Size = UDim2.new(1, 0, 0, 0),
                     AutomaticSize = Enum.AutomaticSize.Y,
                     BackgroundColor3 = Theme.Card,
-                    BackgroundTransparency = self.LiquidGlass and math.clamp(self.GlassOpacity + 0.08, 0.08, 0.68) or 0,
+                    BackgroundTransparency = self.LiquidGlass and math.clamp(self.GlassOpacity + 0.08, 0.14, 0.72) or 0,
                     BorderSizePixel = 0,
                     LayoutOrder = 1,
                     Parent = pf
                 })
                 cc:SetAttribute("NoDrag", true)
                 addCorner(cc)
-                table.insert(self._glassCards, {Frame = cc, Stroke = addStroke(cc, Theme.Stroke, 0.18)})
+                table.insert(self._glassCards, {Frame = cc, Stroke = addStroke(cc, Theme.Stroke, 0.2)})
                 addPadding(cc, 14, 14, 12, 14)
                 createLabel({
                     Size = UDim2.new(1, 0, 0, 0),
@@ -10592,14 +10844,14 @@ function Window:_buildHome(options)
                         Size = UDim2.new(1, 0, 0, 0),
                         AutomaticSize = Enum.AutomaticSize.Y,
                         BackgroundColor3 = Theme.Card,
-                        BackgroundTransparency = self.LiquidGlass and math.clamp(self.GlassOpacity + 0.08, 0.08, 0.68) or 0,
+                        BackgroundTransparency = self.LiquidGlass and math.clamp(self.GlassOpacity + 0.08, 0.14, 0.72) or 0,
                         BorderSizePixel = 0,
                         LayoutOrder = ei,
                         Parent = pf
                     })
                     ec:SetAttribute("NoDrag", true)
                     addCorner(ec)
-                    table.insert(self._glassCards, {Frame = ec, Stroke = addStroke(ec, Theme.Stroke, 0.18)})
+                    table.insert(self._glassCards, {Frame = ec, Stroke = addStroke(ec, Theme.Stroke, 0.2)})
                     addPadding(ec, 14, 14, 12, 14)
                     create("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = ec})
                     local eh = create("Frame", {Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, LayoutOrder = 1, Parent = ec})
@@ -10611,12 +10863,12 @@ function Window:_buildHome(options)
                             Size = UDim2.fromOffset(0, 20),
                             AutomaticSize = Enum.AutomaticSize.X,
                             BackgroundColor3 = Theme.Surface,
-                            BackgroundTransparency = 0.22,
+                            BackgroundTransparency = 0.24,
                             BorderSizePixel = 0,
                             Parent = eh
                         })
-                        addCorner(tc, UDim.new(0, 6))
-                        addStroke(tc, Color3.new(1, 1, 1), 0.35)
+                        addCorner(tc, UDim.new(0, 7))
+                        addStroke(tc, Color3.new(1, 1, 1), 0.28)
                         addPadding(tc, 8, 8)
                         createLabel({
                             Size = UDim2.new(0, 0, 1, 0),
@@ -10677,11 +10929,11 @@ function Window:_buildHome(options)
                 end
                 local p = pe[i]
                 if p then
-                    tween(p.Frame, {BackgroundTransparency = s and 0.14 or 1}, 0.15)
-                    tween(p.Stroke, {Transparency = s and 0.25 or 1}, 0.15)
-                    tween(p.Label, {TextColor3 = s and Theme.AccentText or Theme.Muted}, 0.15)
+                    tween(p.Frame, {BackgroundTransparency = s and 0.14 or 1}, 0.16)
+                    tween(p.Stroke, {Transparency = s and 0.22 or 1}, 0.16)
+                    tween(p.Label, {TextColor3 = s and Theme.AccentText or Theme.Muted}, 0.16)
                     if p.Icon then
-                        tween(p.Icon, {ImageColor3 = s and Theme.Accent or Theme.Muted}, 0.15)
+                        tween(p.Icon, {ImageColor3 = s and Theme.Accent or Theme.Muted}, 0.16)
                     end
                 end
             end
@@ -10697,7 +10949,7 @@ function Window:_buildHome(options)
                 LayoutOrder = i,
                 Parent = pillBar
             })
-            addCorner(pb, UDim.new(0, 9))
+            addCorner(pb, UDim.new(1, 0))
             local ps = addStroke(pb, Color3.new(1, 1, 1), 1)
             addPadding(pb, 12, 12)
             local pic
@@ -10728,7 +10980,7 @@ function Window:_buildHome(options)
             bindHover(pb, function()
                 if self._homeIndex ~= i then
                     tween(pb, {BackgroundTransparency = 0.45}, 0.12)
-                    tween(ps, {Transparency = 0.5}, 0.12)
+                    tween(ps, {Transparency = 0.46}, 0.12)
                 end
             end, function()
                 if self._homeIndex ~= i then
@@ -10797,7 +11049,7 @@ function Window:Section(name)
         Position = UDim2.new(1, -4, 0, 16),
         Size = UDim2.new(1, -60, 0, 1),
         BackgroundColor3 = Theme.Stroke,
-        BackgroundTransparency = 0.28,
+        BackgroundTransparency = 0.3,
         BorderSizePixel = 0,
         Parent = h
     })
@@ -10854,7 +11106,7 @@ function Window:Tab(options, icon)
         LayoutOrder = order,
         Parent = self.TabList
     })
-    addCorner(btn, UDim.new(0, 12))
+    addCorner(btn, UDim.new(0, 13))
     local bs = addStroke(btn, Color3.new(1, 1, 1), 1)
     tab._button = btn
     local pastel = pastelAt(rawlen(self.Tabs) + 1)
@@ -10865,13 +11117,13 @@ function Window:Tab(options, icon)
             Position = UDim2.fromOffset(8, 6),
             Size = UDim2.fromOffset(26, 26),
             BackgroundColor3 = pastel.Fill,
-            BackgroundTransparency = 0.24,
+            BackgroundTransparency = 0.22,
             BorderSizePixel = 0,
             Active = false,
             Parent = btn
         })
-        addCorner(ch, UDim.new(0, 8))
-        tab._chipStroke = addStroke(ch, Color3.new(1, 1, 1), 0.3, 1)
+        addCorner(ch, UDim.new(0, 9))
+        tab._chipStroke = addStroke(ch, Color3.new(1, 1, 1), 0.24, 1)
         tab._chip = ch
         local ti = create("ImageLabel", {
             AnchorPoint = Vector2.new(0.5, 0.5),
@@ -10958,18 +11210,18 @@ function Window:Tab(options, icon)
     es.Visible = true
     bindHover(btn, function()
         if self.CurrentTab ~= tab then
-            tween(btn, {BackgroundTransparency = 0.54}, 0.12)
-            tween(bs, {Transparency = 0.46}, 0.12)
+            tween(btn, {BackgroundTransparency = 0.56}, 0.14)
+            tween(bs, {Transparency = 0.4}, 0.14)
             if tab._icon then
-                tween(tab._icon, {ImageColor3 = Theme.Text}, 0.12)
+                tween(tab._icon, {ImageColor3 = Theme.Text}, 0.14)
             end
         end
     end, function()
         if self.CurrentTab ~= tab then
-            tween(btn, {BackgroundTransparency = 1}, 0.2)
-            tween(bs, {Transparency = 1}, 0.2)
+            tween(btn, {BackgroundTransparency = 1}, 0.22)
+            tween(bs, {Transparency = 1}, 0.22)
             if tab._icon then
-                tween(tab._icon, {ImageColor3 = tab._pastel.Ink}, 0.2)
+                tween(tab._icon, {ImageColor3 = tab._pastel.Ink}, 0.22)
             end
         end
     end)
@@ -11017,7 +11269,7 @@ function Window:Dialog(options)
     local card = create("TextButton", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.5, 10),
-        Size = UDim2.fromOffset(300, 120),
+        Size = UDim2.fromOffset(304, 120),
         BackgroundColor3 = Theme.Card,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -11026,10 +11278,10 @@ function Window:Dialog(options)
         ZIndex = 41,
         Parent = bd
     })
-    addCorner(card, UDim.new(0, 18))
-    local cs = addStroke(card, Color3.new(1, 1, 1), 1, 1.4)
-    addFresnelGradient(cs, 45, 0.08, 0.52)
-    local csc = create("UIScale", {Scale = 0.94, Parent = card})
+    addCorner(card, UDim.new(0, 20))
+    local cs = addStroke(card, Color3.new(1, 1, 1), 1, 1.5)
+    addFresnelGradient(cs, 45, 0.04, 0.54)
+    local csc = create("UIScale", {Scale = 0.92, Parent = card})
     local ft = {}
     local is = 0
     if options.Icon then
@@ -11085,7 +11337,7 @@ function Window:Dialog(options)
             local nh = math.max(cl.TextBounds.Y, 16) + 6
             if nh ~= ch then
                 ch = nh
-                card.Size = UDim2.fromOffset(300, padding + hh + ch + 12 + 34 + padding)
+                card.Size = UDim2.fromOffset(304, padding + hh + ch + 12 + 34 + padding)
                 local r = card:FindFirstChild("ButtonRow")
                 if r then
                     r.Position = UDim2.fromOffset(padding, padding + hh + ch + 12)
@@ -11108,7 +11360,7 @@ function Window:Dialog(options)
         Padding = UDim.new(0, 8),
         Parent = br
     })
-    card.Size = UDim2.fromOffset(300, padding + hh + ch + 12 + 34 + padding)
+    card.Size = UDim2.fromOffset(304, padding + hh + ch + 12 + 34 + padding)
     local dialog = {}
     local closed = false
     dialog.Close = function()
@@ -11120,8 +11372,8 @@ function Window:Dialog(options)
             self._dialog = nil
         end
         tween(bd, {BackgroundTransparency = 1}, 0.18)
-        tween(card, {BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, 8)}, 0.18, Enum.EasingStyle.Exponential)
-        tween(csc, {Scale = 0.96}, 0.18, Enum.EasingStyle.Exponential)
+        tween(card, {BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, 8)}, 0.18, Enum.EasingStyle.Quint)
+        tween(csc, {Scale = 0.95}, 0.18, Enum.EasingStyle.Quint)
         tween(cs, {Transparency = 1}, 0.12)
         for _, t in ipairs(ft) do
             tween(t[1], {[t[2]] = 1}, 0.12)
@@ -11145,9 +11397,9 @@ function Window:Dialog(options)
             ZIndex = 43,
             Parent = br
         })
-        addCorner(b, UDim.new(0, 10))
+        addCorner(b, UDim.new(1, 0))
         local bs = addStroke(b, p and Theme.Accent or Color3.new(1, 1, 1), 1)
-        addPadding(b, 14, 14)
+        addPadding(b, 15, 15)
         local bl = createLabel({
             Size = UDim2.new(0, 0, 1, 0),
             AutomaticSize = Enum.AutomaticSize.X,
@@ -11161,7 +11413,7 @@ function Window:Dialog(options)
             Parent = b
         })
         local rb = p and 0.04 or 0.18
-        local rs = p and 0.45 or 0.3
+        local rs = p and 0.4 or 0.28
         table.insert(ft, {b, "BackgroundTransparency", rb})
         table.insert(ft, {bs, "Transparency", rs})
         table.insert(ft, {bl, "TextTransparency", 0})
@@ -11173,7 +11425,7 @@ function Window:Dialog(options)
                 tween(b, {BackgroundTransparency = 0}, 0.12)
                 tween(bs, {Transparency = 0}, 0.12)
             else
-                tween(bs, {Color = Theme.StrokeHover, Transparency = 0}, 0.12)
+                tween(bs, {Color = Color3.new(1, 1, 1), Transparency = 0}, 0.12)
             end
         end, function()
             if closed then
@@ -11204,10 +11456,10 @@ function Window:Dialog(options)
         bindClick(bd, dialog.Cancel)
     end
     self._dialog = dialog
-    tween(bd, {BackgroundTransparency = 0.52}, 0.24)
-    tween(card, {BackgroundTransparency = self.LiquidGlass and 0.12 or 0, Position = UDim2.fromScale(0.5, 0.5)}, 0.32, Enum.EasingStyle.Exponential)
-    tween(cs, {Transparency = 0.1}, 0.24)
-    tween(csc, {Scale = 1}, 0.36, Enum.EasingStyle.Exponential)
+    tween(bd, {BackgroundTransparency = 0.48}, 0.24)
+    tween(card, {BackgroundTransparency = self.LiquidGlass and 0.14 or 0, Position = UDim2.fromScale(0.5, 0.5)}, 0.34, Enum.EasingStyle.Quint)
+    tween(cs, {Transparency = 0.08}, 0.24)
+    tween(csc, {Scale = 1}, 0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
     for _, t in ipairs(ft) do
         tween(t[1], {[t[2]] = t[3]}, 0.24)
     end
@@ -11257,28 +11509,30 @@ function Window:_placeIndicator(tab)
     local iy = self:_indicatorY(tab)
     if not ind.Visible then
         ind.Visible = true
+        self._indY = iy
+        self._indVel = 0
+        self._indTargetY = nil
         ind.Position = UDim2.fromOffset(14, iy)
         ind.Size = UDim2.fromOffset(150, 0)
-        tween(ind, {Position = UDim2.fromOffset(14, iy), Size = UDim2.fromOffset(150, 38)}, 0.4, Enum.EasingStyle.Exponential)
+        tween(ind, {Position = UDim2.fromOffset(14, iy), Size = UDim2.fromOffset(150, 38)}, 0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
         return
     end
     burstSparks(ind, Color3.new(1, 1, 1))
-    tween(ind, {Position = UDim2.fromOffset(14, iy)}, 0.38, Enum.EasingStyle.Exponential)
-    tween(ind, {Size = UDim2.fromOffset(156, 44)}, 0.1, Enum.EasingStyle.Quad)
-    task.delay(0.1, function()
-        tween(ind, {Size = UDim2.fromOffset(150, 38)}, 0.32, Enum.EasingStyle.Exponential)
-    end)
+    if self._indY == nil then
+        self._indY = ind.Position.Y.Offset
+    end
+    self._indTargetY = iy
 end
 
 local function setTabChipState(tab, active)
     if tab._chip then
         tween(tab._chip, {
             BackgroundColor3 = active and Color3.new(1, 1, 1) or tab._pastel.Fill,
-            BackgroundTransparency = active and 0.8 or 0.24
+            BackgroundTransparency = active and 0.78 or 0.22
         }, 0.26)
     end
     if tab._chipStroke then
-        tween(tab._chipStroke, {Transparency = active and 0.55 or 0.3}, 0.26)
+        tween(tab._chipStroke, {Transparency = active and 0.5 or 0.24}, 0.26)
     end
     local ink = active and Theme.OnAccent or tab._pastel.Ink
     if tab._icon then
@@ -11416,32 +11670,67 @@ function Window:Notify(options)
     local ex = self._toastGroups[gk]
     if ex and not ex.Dismissed then
         ex.Count += 1
-        ex.TitleLabel.Text = bt .. "  x" .. ex.Count
+        ex.CountLabel.Text = "×" .. tostring(ex.Count)
+        ex.CountBadge.Visible = true
+        ex.TitleLabel.Size = UDim2.new(1, -112, 0, 17)
+        if ex.CountScale and ex.CountScale.Parent then
+            tween(ex.CountScale, {Scale = 1.24}, 0.09, Enum.EasingStyle.Quad)
+            task.delay(0.09, function()
+                if ex.CountScale and ex.CountScale.Parent then
+                    tween(ex.CountScale, {Scale = 1}, 0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+                end
+            end)
+        end
+        if ex.CardScale and ex.CardScale.Parent then
+            tween(ex.CardScale, {Scale = 1.028}, 0.08, Enum.EasingStyle.Quad)
+            task.delay(0.08, function()
+                if ex.CardScale and ex.CardScale.Parent then
+                    tween(ex.CardScale, {Scale = 1}, 0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+                end
+            end)
+        end
         ex.Restart()
         return ex.Handle
     end
     self._notifyOrder += 1
-    local slot = create("Frame", {Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, LayoutOrder = self._notifyOrder, Parent = self.NotifyHolder})
-    local sl = create("Frame", {Position = UDim2.fromOffset(320, 0), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = slot})
+    local slot = create("Frame", {
+        Size = UDim2.new(1, 0, 0, 0),
+        BackgroundTransparency = 1,
+        ClipsDescendants = false,
+        LayoutOrder = self._notifyOrder,
+        Parent = self.NotifyHolder
+    })
+    local sl = create("Frame", {
+        Position = UDim2.fromOffset(320, 0),
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        Parent = slot
+    })
+    local cardScale = create("UIScale", {Scale = 0.9, Parent = sl})
+    local toastShadow = createShadow(sl, 18, 1, 0, 5)
     local card = create("CanvasGroup", {
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundColor3 = Theme.Card,
-        BackgroundTransparency = self.LiquidGlass and 0.18 or 0,
+        BackgroundColor3 = Theme.GlassTint,
+        BackgroundTransparency = self.LiquidGlass and 0.22 or 0,
         BorderSizePixel = 0,
         GroupTransparency = 1,
+        ZIndex = 1,
         Parent = sl
     })
-    addCorner(card, UDim.new(0, 14))
-    local cs = addStroke(card, Color3.new(1, 1, 1), 0.16, 1.3)
-    addFresnelGradient(cs, 45, 0.08, 0.52)
+    addCorner(card, UDim.new(0, 18))
+    local cs = addStroke(card, Color3.new(1, 1, 1), 0.08, 1.4)
+    addFresnelGradient(cs, 42, 0.03, 0.56)
+    createGlassBackdropBase(card, -1, self.LiquidGlass and 0.95 or 0)
     createGlassSheenBand(card, 0)
     createGlassGrain(card, 0.94, 0)
-    createGlassTopEdge(card, 3, 0.14)
+    createGlassTopEdge(card, 3, 0.08)
+    createGlassBottomEdge(card, 3, 0.44)
     local sh = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(-0.2, 0, 0.5, 0),
-        Size = UDim2.new(0, 70, 2, 0),
+        Position = UDim2.new(-0.22, 0, 0.5, 0),
+        Size = UDim2.new(0, 88, 2.2, 0),
         Rotation = 18,
         BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
@@ -11451,55 +11740,132 @@ function Window:Notify(options)
     create("UIGradient", {
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(0.5, 0.72),
+            NumberSequenceKeypoint.new(0.5, 0.66),
             NumberSequenceKeypoint.new(1, 1)
         }),
         Parent = sh
     })
-    task.delay(0.28, function()
+    task.delay(0.24, function()
         if sh.Parent then
-            tween(sh, {Position = UDim2.new(1.2, 0, 0.5, 0)}, 0.85, Enum.EasingStyle.Exponential)
+            tween(sh, {Position = UDim2.new(1.22, 0, 0.5, 0)}, 0.82, Enum.EasingStyle.Quint)
         end
     end)
-    task.delay(1.25, function()
+    task.delay(1.16, function()
         sh:Destroy()
     end)
-    local cf = create("Frame", {Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = card})
-    addPadding(cf, 18, 16, 14, 24)
-    addCorner(create("Frame", {Position = UDim2.fromOffset(0, 14), Size = UDim2.new(0, 3, 1, -28), BackgroundColor3 = ac, BorderSizePixel = 0, Parent = card}), UDim.new(1, 0))
-    local b = create("Frame", {Size = UDim2.fromOffset(30, 30), BackgroundColor3 = ac, BackgroundTransparency = 0.88, BorderSizePixel = 0, Parent = cf})
-    addCorner(b, UDim.new(0, 9))
-    createIcon(b, options.Icon or NOTIFICATION_ICONS[options.Type] or "bell", ac, UDim2.new(0.5, -8, 0.5, 0))
+
+    local cf = create("Frame", {
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        ZIndex = 2,
+        Parent = card
+    })
+    addPadding(cf, 14, 14, 13, 21)
+
+    local orbHolder = create("Frame", {
+        Position = UDim2.fromOffset(0, 0),
+        Size = UDim2.fromOffset(34, 34),
+        BackgroundTransparency = 1,
+        ZIndex = 3,
+        Parent = cf
+    })
+    create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(52, 52),
+        BackgroundTransparency = 1,
+        Image = Assets.Glow,
+        ImageColor3 = ac,
+        ImageTransparency = 0.72,
+        ZIndex = 2,
+        Parent = orbHolder
+    })
+    local orb = create("Frame", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = ac,
+        BackgroundTransparency = 0.86,
+        BorderSizePixel = 0,
+        ZIndex = 3,
+        Parent = orbHolder
+    })
+    addCorner(orb, UDim.new(0, 11))
+    addStroke(orb, Color3.new(1, 1, 1), 0.34, 1.1)
+    createIcon(orb, options.Icon or NOTIFICATION_ICONS[options.Type] or "bell", ac, UDim2.new(0.5, -8, 0.5, 0))
     if options.Type == "Success" then
-        task.delay(0.32, function()
-            if b.Parent then
-                burstSparks(b, ac)
+        task.delay(0.3, function()
+            if orb.Parent then
+                burstSparks(orb, ac)
             end
         end)
     end
-    local tl = createLabel({Position = UDim2.fromOffset(40, 0), Size = UDim2.new(1, -68, 0, 16), Text = bt, TextSize = 14, FontFace = Fonts.Bold, TextColor3 = tcol, Parent = cf})
-    local cb = create("TextButton", {
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, 6, 0, -5),
-        Size = UDim2.fromOffset(24, 24),
-        BackgroundTransparency = 1,
-        Text = "×",
-        TextColor3 = Theme.Muted,
-        TextSize = 22,
+
+    local tl = createLabel({
+        Position = UDim2.fromOffset(44, 0),
+        Size = UDim2.new(1, -76, 0, 17),
+        Text = bt,
+        TextSize = 14,
         FontFace = Fonts.Bold,
-        AutoButtonColor = false,
+        TextColor3 = tcol,
+        ZIndex = 3,
         Parent = cf
     })
+    local countBadge = create("Frame", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -28, 0, -1),
+        Size = UDim2.fromOffset(0, 18),
+        AutomaticSize = Enum.AutomaticSize.X,
+        BackgroundColor3 = ac,
+        BackgroundTransparency = 0.14,
+        BorderSizePixel = 0,
+        Visible = false,
+        ZIndex = 4,
+        Parent = cf
+    })
+    addCorner(countBadge, UDim.new(1, 0))
+    addStroke(countBadge, Color3.new(1, 1, 1), 0.45, 1)
+    addPadding(countBadge, 6, 6)
+    local countScale = create("UIScale", {Scale = 1, Parent = countBadge})
+    local countLabel = createLabel({
+        Size = UDim2.new(0, 0, 1, 0),
+        AutomaticSize = Enum.AutomaticSize.X,
+        Text = "×1",
+        TextSize = 10,
+        FontFace = Fonts.Bold,
+        TextColor3 = Theme.OnAccent,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        TextTruncate = Enum.TextTruncate.None,
+        ZIndex = 5,
+        Parent = countBadge
+    })
+
+    local cb = create("TextButton", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, 2, 0, -2),
+        Size = UDim2.fromOffset(22, 22),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = isTouch and 0.56 or 0.78,
+        Text = "×",
+        TextColor3 = Theme.Muted,
+        TextSize = 16,
+        FontFace = Fonts.Bold,
+        AutoButtonColor = false,
+        ZIndex = 5,
+        Parent = cf
+    })
+    addCorner(cb, UDim.new(1, 0))
+    addStroke(cb, Color3.new(1, 1, 1), 0.55, 1)
     cb.MouseEnter:Connect(function()
-        tween(cb, {TextColor3 = Theme.Text}, 0.14)
+        tween(cb, {BackgroundTransparency = 0.24, TextColor3 = Theme.Text}, 0.14)
     end)
     cb.MouseLeave:Connect(function()
-        tween(cb, {TextColor3 = Theme.Muted}, 0.2)
+        tween(cb, {BackgroundTransparency = isTouch and 0.56 or 0.78, TextColor3 = Theme.Muted}, 0.2)
     end)
+
     if options.Content then
         createLabel({
-            Position = UDim2.fromOffset(40, 21),
-            Size = UDim2.new(1, -40, 0, 0),
+            Position = UDim2.fromOffset(44, 19),
+            Size = UDim2.new(1, -46, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
             Text = options.Content,
             TextSize = 13,
@@ -11508,35 +11874,57 @@ function Window:Notify(options)
             TextWrapped = true,
             TextTruncate = Enum.TextTruncate.None,
             TextYAlignment = Enum.TextYAlignment.Top,
+            ZIndex = 3,
             Parent = cf
         })
     end
+
     local pt = create("Frame", {
         AnchorPoint = Vector2.new(0, 1),
-        Position = UDim2.new(0, 18, 1, -8),
-        Size = UDim2.new(1, -34, 0, 3),
+        Position = UDim2.new(0, 16, 1, -8),
+        Size = UDim2.new(1, -32, 0, 3),
         BackgroundColor3 = Theme.Track,
-        BackgroundTransparency = 0.25,
+        BackgroundTransparency = 0.58,
         BorderSizePixel = 0,
+        ClipsDescendants = true,
+        ZIndex = 4,
         Parent = card
     })
     addCorner(pt, UDim.new(1, 0))
-    local pf = create("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = ac, BorderSizePixel = 0, Parent = pt})
+    local pf = create("Frame", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        Parent = pt
+    })
     addCorner(pf, UDim.new(1, 0))
+    addGradient(pf, ac:Lerp(Color3.new(1, 1, 1), 0.24), ac, 0)
+
     task.defer(function()
         if slot.Parent then
-            tween(slot, {Size = UDim2.new(1, 0, 0, card.AbsoluteSize.Y)}, 0.3, Enum.EasingStyle.Exponential)
+            tween(slot, {Size = UDim2.new(1, 0, 0, card.AbsoluteSize.Y)}, 0.34, Enum.EasingStyle.Quint)
         end
     end)
-    tween(sl, {Position = UDim2.fromOffset(0, 0)}, 0.45, Enum.EasingStyle.Exponential)
-    tween(card, {GroupTransparency = 0}, 0.3)
+    tween(sl, {Position = UDim2.fromOffset(0, 0)}, 0.46, Enum.EasingStyle.Quint)
+    tween(cardScale, {Scale = 1}, 0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+    tween(card, {GroupTransparency = 0}, 0.28)
+    tween(toastShadow, {ImageTransparency = 0.82}, 0.34)
+
     local dismissed = false
     local settled = false
     local hovering = false
     local rem = dur
     local ptw = nil
-    local grp = {Count = 1, TitleLabel = tl, Dismissed = false}
-    task.delay(0.4, function()
+    local grp = {
+        Count = 1,
+        TitleLabel = tl,
+        CountBadge = countBadge,
+        CountLabel = countLabel,
+        CountScale = countScale,
+        CardScale = cardScale,
+        Dismissed = false
+    }
+    task.delay(0.42, function()
         settled = true
     end)
     card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
@@ -11546,6 +11934,9 @@ function Window:Notify(options)
     end)
     local function restart()
         rem = dur
+        if ptw then
+            ptw:Cancel()
+        end
         pf.Size = UDim2.fromScale(1, 1)
         ptw = tween(pf, {Size = UDim2.fromScale(0, 1)}, dur, Enum.EasingStyle.Linear)
         if hovering and ptw then
@@ -11558,6 +11949,9 @@ function Window:Notify(options)
         end
         dismissed = true
         grp.Dismissed = true
+        if ptw then
+            ptw:Cancel()
+        end
         if self._toastGroups[gk] == grp then
             self._toastGroups[gk] = nil
         end
@@ -11567,15 +11961,19 @@ function Window:Notify(options)
                 break
             end
         end
-        tween(sl, {Position = UDim2.fromOffset(320, 0)}, 0.3, Enum.EasingStyle.Exponential)
-        tween(card, {GroupTransparency = 1}, 0.2)
-        tween(cs, {Transparency = 1}, 0.15)
+        tween(sl, {Position = UDim2.fromOffset(320, 0)}, 0.3, Enum.EasingStyle.Quint)
+        tween(cardScale, {Scale = 0.94}, 0.26, Enum.EasingStyle.Quint)
+        tween(card, {GroupTransparency = 1}, 0.22)
+        tween(toastShadow, {ImageTransparency = 1}, 0.2)
+        tween(cs, {Transparency = 1}, 0.16)
         task.delay(0.22, function()
-            slot.ClipsDescendants = true
-            tween(slot, {Size = UDim2.new(1, 0, 0, -4)}, 0.22, Enum.EasingStyle.Exponential)
-            task.delay(0.24, function()
-                slot:Destroy()
-            end)
+            if slot.Parent then
+                slot.ClipsDescendants = true
+                tween(slot, {Size = UDim2.new(1, 0, 0, -8)}, 0.24, Enum.EasingStyle.Quint)
+                task.delay(0.26, function()
+                    slot:Destroy()
+                end)
+            end
         end)
     end
     grp.Restart = restart
@@ -11584,12 +11982,16 @@ function Window:Notify(options)
     restart()
     card.MouseEnter:Connect(function()
         hovering = true
+        tween(cs, {Transparency = 0}, 0.16)
+        tween(pf, {BackgroundTransparency = 0.35}, 0.16)
         if ptw then
             ptw:Pause()
         end
     end)
     card.MouseLeave:Connect(function()
         hovering = false
+        tween(cs, {Transparency = 0.08}, 0.22)
+        tween(pf, {BackgroundTransparency = 0}, 0.22)
         if ptw then
             ptw:Play()
         end
@@ -11668,7 +12070,7 @@ function Window:Destroy()
     if self.Shadow then
         self.Shadow.Visible = false
     end
-    tween(self.Scale, {Scale = 0.9}, 0.2, Enum.EasingStyle.Exponential)
+    tween(self.Scale, {Scale = 0.9}, 0.2, Enum.EasingStyle.Quint)
     if af then
         tween(af, {GroupTransparency = 1}, 0.2)
     end
