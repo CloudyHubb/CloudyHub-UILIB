@@ -1189,51 +1189,129 @@ function Library:SetSoundVolume(volume)
     Library.SoundVolume = math.clamp(tonumber(volume) or 0.44, 0, 1)
 end
 
-local SOUND_RATE = 28000
+local SOUND_RATE = 44100
 local SOUND_SPECS = {
-    Click = {{0, 0.055, 1180, 740, 0.42, 46, "nebula"}, {0, 0.04, 2360, 1680, 0.14, 62, "bell"}},
-    ToggleOn = {{0, 0.14, 440, 444, 0.24, 13, "pad"}, {0.038, 0.22, 659, 663, 0.34, 9, "nebula"}, {0.072, 0.28, 988, 994, 0.22, 8, "bell"}},
-    ToggleOff = {{0, 0.14, 659, 648, 0.28, 12, "nebula"}, {0.048, 0.2, 440, 430, 0.26, 10, "pad"}},
-    Open = {{0, 0.56, 196, 198, 0.24, 4.5, "pad"}, {0.03, 0.54, 294, 296, 0.2, 4.8, "pad"}, {0.07, 0.5, 440, 443, 0.22, 5.2, "nebula"}, {0.11, 0.48, 659, 663, 0.2, 5.5, "bell"}, {0, 0.36, 0, 0, 0.16, 6, "air"}},
-    Close = {{0, 0.28, 440, 428, 0.22, 7.5, "nebula"}, {0.05, 0.32, 294, 286, 0.2, 7, "pad"}, {0.09, 0.36, 196, 188, 0.22, 6.2, "pad"}},
-    SettingsOpen = {{0, 0.48, 0, 0, 0.28, 4.5, "air"}, {0.02, 0.52, 262, 265, 0.22, 4.8, "pad"}, {0.07, 0.48, 392, 396, 0.24, 5, "nebula"}, {0.13, 0.5, 587, 592, 0.26, 5.2, "bell"}, {0.19, 0.44, 784, 790, 0.18, 6, "bell"}},
-    SettingsClose = {{0, 0.34, 0, 0, 0.22, 6.5, "air"}, {0.02, 0.36, 587, 578, 0.2, 7, "bell"}, {0.08, 0.38, 392, 384, 0.22, 6.2, "nebula"}, {0.12, 0.4, 262, 254, 0.2, 5.8, "pad"}},
-    Notify = {{0, 0.58, 988, 991, 0.28, 5, "bell"}, {0.045, 0.52, 1480, 1484, 0.22, 5.4, "nebula"}, {0, 0.44, 247, 248, 0.12, 6.2, "pad"}},
-    Success = {{0, 0.24, 523, 525, 0.26, 8, "nebula"}, {0.06, 0.28, 659, 662, 0.26, 7.2, "nebula"}, {0.12, 0.48, 988, 993, 0.3, 5.2, "bell"}, {0.18, 0.46, 1319, 1324, 0.18, 5.5, "bell"}},
-    Error = {{0, 0.16, 220, 206, 0.34, 11, "pad"}, {0.095, 0.24, 165, 152, 0.36, 9, "pad"}},
-    Tab = {{0, 0.085, 880, 680, 0.22, 34, "nebula"}, {0.01, 0.075, 1760, 1420, 0.1, 42, "bell"}},
-    Whoosh = {{0, 0.55, 0, 0, 0.3, 4.2, "air"}, {0.04, 0.42, 220, 330, 0.12, 6.5, "pad"}},
-    Pop = {{0, 0.075, 480, 860, 0.28, 26, "nebula"}},
-    Tick = {{0, 0.022, 1920, 1340, 0.24, 110, "bell"}},
-    Poof = {{0, 0.28, 0, 0, 0.24, 7.5, "air"}, {0.02, 0.18, 659, 988, 0.12, 14, "bell"}},
-    PopUp = {{0, 0.09, 523, 740, 0.24, 22, "nebula"}, {0.04, 0.12, 988, 1080, 0.16, 20, "bell"}},
-    PopDown = {{0, 0.09, 740, 500, 0.24, 22, "nebula"}, {0.04, 0.12, 440, 380, 0.16, 22, "pad"}}
+    Click = {
+        {0, 0.018, 190, 108, 0.42, 165, "thump"},
+        {0, 0.011, 2100, 1250, 0.24, 240, "click"},
+        {0, 0.032, 640, 620, 0.14, 92, "glass"}
+    },
+    ToggleOn = {
+        {0, 0.045, 138, 86, 0.36, 62, "thump"},
+        {0, 0.012, 1750, 1180, 0.16, 220, "click"},
+        {0.008, 0.09, 392, 394, 0.24, 24, "tone"},
+        {0.042, 0.14, 587, 589, 0.26, 17, "glass"}
+    },
+    ToggleOff = {
+        {0, 0.04, 124, 78, 0.34, 68, "thump"},
+        {0, 0.011, 1380, 920, 0.14, 230, "click"},
+        {0.004, 0.075, 440, 428, 0.2, 28, "tone"},
+        {0.036, 0.11, 294, 286, 0.22, 22, "tone"}
+    },
+    Open = {
+        {0, 0.26, 0, 0, 0.2, 7.5, "silk"},
+        {0, 0.14, 102, 64, 0.36, 22, "thump"},
+        {0.018, 0.28, 220, 221, 0.2, 9.5, "tone"},
+        {0.045, 0.28, 330, 331, 0.18, 9.8, "tone"},
+        {0.078, 0.3, 494, 495, 0.14, 9.2, "glass"}
+    },
+    Close = {
+        {0, 0.2, 0, 0, 0.18, 10, "silk"},
+        {0, 0.14, 330, 322, 0.16, 16, "tone"},
+        {0.032, 0.18, 220, 212, 0.2, 14, "tone"},
+        {0.05, 0.13, 108, 68, 0.28, 24, "thump"}
+    },
+    SettingsOpen = {
+        {0, 0.24, 0, 0, 0.22, 8, "silk"},
+        {0, 0.1, 118, 76, 0.24, 26, "thump"},
+        {0.02, 0.24, 294, 295, 0.18, 11, "tone"},
+        {0.056, 0.26, 440, 442, 0.18, 10.5, "glass"},
+        {0.092, 0.26, 659, 661, 0.12, 10.2, "glass"}
+    },
+    SettingsClose = {
+        {0, 0.18, 0, 0, 0.18, 11, "silk"},
+        {0, 0.14, 440, 430, 0.14, 16, "glass"},
+        {0.036, 0.16, 294, 286, 0.16, 15, "tone"},
+        {0.064, 0.15, 196, 188, 0.18, 16, "tone"}
+    },
+    Notify = {
+        {0, 0.05, 114, 82, 0.26, 54, "thump"},
+        {0, 0.22, 784, 785, 0.24, 13, "glass"},
+        {0.058, 0.26, 587, 588, 0.2, 11, "glass"},
+        {0.058, 0.18, 294, 294, 0.1, 15, "tone"}
+    },
+    Success = {
+        {0, 0.055, 126, 84, 0.3, 52, "thump"},
+        {0, 0.16, 523, 524, 0.24, 15, "glass"},
+        {0.068, 0.28, 784, 785, 0.26, 10.5, "glass"},
+        {0.068, 0.2, 392, 392, 0.1, 14, "tone"}
+    },
+    Error = {
+        {0, 0.09, 142, 92, 0.38, 32, "thump"},
+        {0, 0.1, 185, 178, 0.2, 24, "tone"},
+        {0.088, 0.13, 114, 74, 0.42, 24, "thump"},
+        {0.088, 0.14, 146, 138, 0.22, 18, "tone"}
+    },
+    Tab = {
+        {0, 0.024, 162, 102, 0.34, 125, "thump"},
+        {0, 0.011, 1480, 960, 0.18, 235, "click"},
+        {0, 0.052, 490, 480, 0.14, 58, "glass"}
+    },
+    Whoosh = {
+        {0, 0.34, 0, 0, 0.28, 6.2, "silk"},
+        {0.02, 0.15, 112, 70, 0.18, 18, "thump"}
+    },
+    Pop = {
+        {0, 0.028, 240, 122, 0.34, 112, "thump"},
+        {0, 0.01, 1620, 1100, 0.14, 245, "click"},
+        {0, 0.036, 520, 505, 0.12, 74, "glass"}
+    },
+    Tick = {
+        {0, 0.012, 1680, 1020, 0.32, 290, "tick"},
+        {0, 0.014, 215, 135, 0.2, 185, "thump"}
+    },
+    Poof = {
+        {0, 0.18, 0, 0, 0.24, 12, "silk"},
+        {0, 0.06, 148, 82, 0.26, 42, "thump"}
+    },
+    PopUp = {
+        {0, 0.08, 0, 0, 0.18, 24, "silk"},
+        {0, 0.038, 146, 94, 0.28, 72, "thump"},
+        {0.008, 0.075, 520, 524, 0.16, 34, "glass"}
+    },
+    PopDown = {
+        {0, 0.07, 0, 0, 0.16, 26, "silk"},
+        {0, 0.036, 122, 78, 0.26, 78, "thump"},
+        {0.006, 0.06, 392, 380, 0.12, 42, "tone"}
+    }
 }
 local SOUND_ECHO = {
-    Open = 0.34,
-    Close = 0.24,
-    SettingsOpen = 0.38,
-    SettingsClose = 0.28,
-    Notify = 0.34,
-    Success = 0.32,
-    ToggleOn = 0.2,
-    ToggleOff = 0.14,
-    Whoosh = 0.28,
-    PopUp = 0.16,
-    PopDown = 0.16
+    Open = 0.12,
+    Close = 0.08,
+    SettingsOpen = 0.14,
+    SettingsClose = 0.09,
+    Notify = 0.14,
+    Success = 0.12,
+    Error = 0.06
 }
 local SOUND_GAIN = {
-    Click = 0.52,
-    Tab = 0.44,
-    Whoosh = 0.58,
-    SettingsOpen = 0.72,
-    SettingsClose = 0.62,
-    Notify = 0.8,
-    Pop = 0.38,
-    Tick = 0.28,
-    Poof = 0.48,
-    PopUp = 0.48,
-    PopDown = 0.44
+    Click = 0.62,
+    Tab = 0.54,
+    Whoosh = 0.6,
+    SettingsOpen = 0.66,
+    SettingsClose = 0.6,
+    Notify = 0.72,
+    Success = 0.7,
+    Error = 0.72,
+    ToggleOn = 0.68,
+    ToggleOff = 0.6,
+    Open = 0.7,
+    Close = 0.62,
+    Pop = 0.44,
+    Tick = 0.36,
+    Poof = 0.54,
+    PopUp = 0.56,
+    PopDown = 0.52
 }
 local SOUND_STEADY = {
     Open = true,
@@ -1242,49 +1320,65 @@ local SOUND_STEADY = {
     SettingsClose = true,
     Notify = true,
     Success = true,
-    Error = true
+    Error = true,
+    ToggleOn = true,
+    ToggleOff = true
 }
 
 local function synthesizeWav(notes, echoAmount)
-    local totalDuration = 0.05
+    local totalDuration = 0.04
     for _, note in ipairs(notes) do
-        totalDuration = math.max(totalDuration, note[1] + note[2] + 0.05)
+        totalDuration = math.max(totalDuration, note[1] + note[2] + 0.025)
     end
     if echoAmount then
-        totalDuration += 0.32
+        totalDuration += 0.1
     end
     local sampleCount = math.floor(totalDuration * SOUND_RATE)
     local samples = table.create(sampleCount, 0)
     for _, note in ipairs(notes) do
         local st = note[1]
-        local dur = note[2]
+        local dur = math.max(note[2], 0.004)
         local sf = note[3]
         local ef = note[4]
         local amp = note[5]
         local dec = note[6]
-        local kind = note[7] or "nebula"
+        local kind = note[7] or "tone"
         local first = math.floor(st * SOUND_RATE) + 1
         local last = math.min(sampleCount, math.floor((st + dur) * SOUND_RATE) + 1)
         local lp = 0
         local bp = 0
+        local lpN = 0
         for index = first, last do
             local t = (index - first) / SOUND_RATE
-            local att = (kind == "air" or kind == "pad") and math.min(1, t / math.min(0.08, dur * 0.3)) or math.min(1, t / 0.005)
-            local env = att * math.min(1, (dur - t) / math.min(0.04, dur * 0.4)) * math.exp(-t * dec)
-            local val
-            if kind == "air" then
-                local sweep = 0.028 + 0.11 * math.sin(math.min(1, t / math.max(dur, 0.01)) * math.pi)
-                lp += ((math.random() * 2 - 1) - lp) * sweep
-                bp += (lp - bp) * (sweep * 0.65)
-                val = (lp - bp) * 2.4
+            local attTime = (kind == "silk" or kind == "tone") and math.min(0.018, dur * 0.25) or math.min(0.0022, dur * 0.18)
+            local att = math.min(1, t / math.max(attTime, 0.0005))
+            local rel = math.min(1, (dur - t) / math.min(0.022, dur * 0.35))
+            local env = att * math.max(0, rel) * math.exp(-t * dec)
+            local val = 0
+            if kind == "silk" then
+                local noise = math.random() * 2 - 1
+                local sweep = 0.022 + 0.095 * math.sin(math.min(1, t / dur) * math.pi)
+                lp += (noise - lp) * sweep
+                bp += (lp - bp) * (sweep * 0.55)
+                val = (lp - bp) * 2.6
+            elseif kind == "click" then
+                local noise = math.random() * 2 - 1
+                lpN += (noise - lpN) * 0.32
+                local ph = 2 * math.pi * (sf * t + (ef - sf) * t * t / (2 * dur))
+                val = 0.58 * (noise - lpN) + 0.48 * math.sin(ph)
+            elseif kind == "tick" then
+                local noise = math.random() * 2 - 1
+                lpN += (noise - lpN) * 0.28
+                local ph = 2 * math.pi * (sf * t + (ef - sf) * t * t / (2 * dur))
+                val = 0.68 * math.sin(ph) + 0.36 * (noise - lpN)
             else
-                local ph = 2 * math.pi * (sf * t + (ef - sf) * t * t / (2 * math.max(dur, 0.001)))
-                if kind == "pad" then
-                    val = 0.45 * math.sin(ph) + 0.32 * math.sin(ph * 1.004) + 0.28 * math.sin(ph * 0.996) + 0.14 * math.sin(ph * 0.5)
-                elseif kind == "bell" then
-                    val = 0.6 * math.sin(ph) + 0.28 * math.sin(ph * 2.003) * math.exp(-t * dec * 1.3) + 0.18 * math.sin(ph * 3.007) * math.exp(-t * dec * 2.1) + 0.09 * math.sin(ph * 4.98) * math.exp(-t * dec * 3.0)
+                local ph = 2 * math.pi * (sf * t + (ef - sf) * t * t / (2 * dur))
+                if kind == "thump" then
+                    val = 0.85 * math.sin(ph) + 0.15 * math.sin(ph * 2)
+                elseif kind == "glass" then
+                    val = 0.78 * math.sin(ph) + 0.16 * math.sin(ph * 2) * math.exp(-t * dec * 1.8) + 0.06 * math.sin(ph * 3) * math.exp(-t * dec * 2.8)
                 else
-                    val = 0.52 * math.sin(ph) + 0.28 * math.sin(ph * 1.0035) + 0.22 * math.sin(ph * 0.9965) + 0.18 * math.sin(ph * 2.002) * math.exp(-t * dec * 1.5)
+                    val = 0.76 * math.sin(ph) + 0.18 * math.sin(ph * 1.0015) + 0.06 * math.sin(ph * 2) * math.exp(-t * dec * 1.4)
                 end
             end
             samples[index] += val * env * amp
@@ -1292,14 +1386,13 @@ local function synthesizeWav(notes, echoAmount)
     end
     local smooth = 0
     for index = 1, sampleCount do
-        smooth += (samples[index] - smooth) * 0.56
+        smooth += (samples[index] - smooth) * 0.68
         samples[index] = smooth
     end
     if echoAmount then
         local taps = {
-            {math.floor(0.058 * SOUND_RATE), echoAmount},
-            {math.floor(0.118 * SOUND_RATE), echoAmount * 0.54},
-            {math.floor(0.196 * SOUND_RATE), echoAmount * 0.28}
+            {math.floor(0.032 * SOUND_RATE), echoAmount},
+            {math.floor(0.068 * SOUND_RATE), echoAmount * 0.45}
         }
         for _, tap in ipairs(taps) do
             local d = tap[1]
@@ -1309,15 +1402,19 @@ local function synthesizeWav(notes, echoAmount)
             end
         end
     end
+    local fadeSamples = math.min(sampleCount, math.floor(0.004 * SOUND_RATE))
+    for i = 0, fadeSamples - 1 do
+        samples[sampleCount - i] *= (i / math.max(fadeSamples, 1))
+    end
     local peak = 0.0001
     for index = 1, sampleCount do
         peak = math.max(peak, math.abs(samples[index]))
     end
-    local scale = 0.86 / peak
+    local scale = 0.88 / peak
     local chunks = table.create(sampleCount, "")
     for index = 1, sampleCount do
         local s = samples[index] * scale
-        chunks[index] = string.pack("<h", math.floor(math.clamp(s / (1 + math.abs(s) * 0.22), -1, 1) * 32767))
+        chunks[index] = string.pack("<h", math.floor(math.clamp(s / (1 + math.abs(s) * 0.2), -1, 1) * 32767))
     end
     local data = table.concat(chunks)
     return string.pack("<c4I4c4c4I4I2I2I4I4I2I2c4I4", "RIFF", 36 + string.len(data), "WAVE", "fmt ", 16, 1, 1, SOUND_RATE, SOUND_RATE * 2, 2, 16, "data", string.len(data)) .. data
@@ -1338,7 +1435,7 @@ local function getSynthSound(kind)
         soundAssets[kind] = false
         return nil
     end
-    local path = Library.CacheFolder .. "/sfx_" .. string.lower(kind) .. "_v4.wav"
+    local path = Library.CacheFolder .. "/sfx_" .. string.lower(kind) .. "_v5.wav"
     local asset = nil
     pcall(function()
         ensureCacheFolder()
@@ -1376,7 +1473,7 @@ local function playSound(kind, speed)
         local sound = Instance.new("Sound")
         sound.SoundId = soundId
         sound.Volume = Library.SoundVolume * (SOUND_GAIN[kind] or 1)
-        sound.PlaybackSpeed = (speed or 1) * (SOUND_STEADY[kind] and 1 or 1 + (math.random() - 0.5) * 0.05)
+        sound.PlaybackSpeed = (speed or 1) * (SOUND_STEADY[kind] and 1 or 1 + (math.random() - 0.5) * 0.04)
         sound.Parent = game:GetService("SoundService")
         sound:Play()
         task.delay(3, function()
@@ -2453,7 +2550,7 @@ function Tab:Button(options)
         Position = UDim2.new(-0.25, 0, 0.5, 0),
         Size = UDim2.new(0, 56, 2.5, 0),
         Rotation = 18,
-        BackgroundColor3 = isStyled and Color3.new(1, 1, 1) or Color3.new(1, 1, 1),
+        BackgroundColor3 = Color3.new(1, 1, 1),
         BackgroundTransparency = isStyled and 0.72 or 0.78,
         BorderSizePixel = 0,
         ZIndex = 0,
@@ -2862,7 +2959,7 @@ function Tab:Slider(options)
             local now = os.clock()
             if now - lastTick > 0.045 then
                 lastTick = now
-                playSound("Tick", 0.9 + getFraction() * 0.38)
+                playSound("Tick", 0.9 + getFraction() * 0.34)
             end
         else
             syncVisuals(0.32, Enum.EasingStyle.Quint)
@@ -3065,7 +3162,7 @@ function Tab:RangeSlider(options)
             local now = os.clock()
             if now - lastTick > 0.045 then
                 lastTick = now
-                playSound("Tick", 0.9 + getFrac(activeHandle == "min" and newMin or newMax) * 0.36)
+                playSound("Tick", 0.9 + getFrac(activeHandle == "min" and newMin or newMax) * 0.32)
             end
         else
             syncVisuals(0.32, Enum.EasingStyle.Quint)
@@ -7320,7 +7417,7 @@ function Window:_buildSettingsBody(options)
             local n = os.clock()
             if n - lastTick > 0.05 then
                 lastTick = n
-                playSound("Tick", 0.9 + ((cur - minV) / math.max(maxV - minV, 1)) * 0.38)
+                playSound("Tick", 0.9 + ((cur - minV) / math.max(maxV - minV, 1)) * 0.34)
             end
             safeCall(cb, cur)
         end
@@ -7645,7 +7742,7 @@ function Window:_buildSettingsBody(options)
     addToggle("System", "Click Ripple Effects", "Expanding frosted ring on click", options.ClickEffect ~= false, function(v)
         self.ClickEffect = v
     end)
-    addToggle("System", "Sound Effects", "Nebula-style spatial glass & chime SFX", Library.SoundsEnabled, function(v)
+    addToggle("System", "Sound Effects", "Sleek tactile glass & studio haptic SFX", Library.SoundsEnabled, function(v)
         Library:SetSoundEnabled(v)
     end)
     addSlider("System", "Sound Volume", "Master output level for UI sound effects", 0, 100, 5, math.floor(Library.SoundVolume * 100 + 0.5), "%", function(v)
@@ -9169,7 +9266,7 @@ function Window:_showLoader(options)
     shineT:Play()
     tween(pf, {Size = UDim2.fromScale(0.86, 1)}, duration * 0.8, Enum.EasingStyle.Quart)
     task.spawn(getIconLibrary)
-    local steps = options.LoadingSteps or {"Calibrating liquid glass", "Loading monochrome icons", "Preparing nebula audio"}
+    local steps = options.LoadingSteps or {"Calibrating liquid glass", "Loading monochrome icons", "Preparing studio haptics"}
     for i, st in ipairs(steps) do
         task.delay(duration * (i - 1) / rawlen(steps), function()
             if card.Parent then
@@ -11702,16 +11799,14 @@ function Window:Notify(options)
     })
     local sl = create("Frame", {
         Position = UDim2.fromOffset(320, 0),
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
+        Size = UDim2.new(1, 0, 0, 68),
         BackgroundTransparency = 1,
         Parent = slot
     })
-    local cardScale = create("UIScale", {Scale = 0.9, Parent = sl})
+    local cardScale = create("UIScale", {Scale = 0.92, Parent = sl})
     local toastShadow = createShadow(sl, 18, 1, 0, 5)
     local card = create("CanvasGroup", {
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
+        Size = UDim2.new(1, 0, 0, 68),
         BackgroundColor3 = Theme.GlassTint,
         BackgroundTransparency = self.LiquidGlass and 0.22 or 0,
         BorderSizePixel = 0,
@@ -11727,15 +11822,24 @@ function Window:Notify(options)
     createGlassGrain(card, 0.94, 0)
     createGlassTopEdge(card, 3, 0.08)
     createGlassBottomEdge(card, 3, 0.44)
+
+    local shimmerClip = create("Frame", {
+        Name = "ShimmerClip",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        ClipsDescendants = true,
+        ZIndex = 8,
+        Parent = card
+    })
     local sh = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(-0.22, 0, 0.5, 0),
+        Position = UDim2.new(-0.26, 0, 0.5, 0),
         Size = UDim2.new(0, 88, 2.2, 0),
         Rotation = 18,
         BackgroundColor3 = Color3.new(1, 1, 1),
         BorderSizePixel = 0,
         ZIndex = 8,
-        Parent = card
+        Parent = shimmerClip
     })
     create("UIGradient", {
         Transparency = NumberSequence.new({
@@ -11747,11 +11851,13 @@ function Window:Notify(options)
     })
     task.delay(0.24, function()
         if sh.Parent then
-            tween(sh, {Position = UDim2.new(1.22, 0, 0.5, 0)}, 0.82, Enum.EasingStyle.Quint)
+            tween(sh, {Position = UDim2.new(1.26, 0, 0.5, 0)}, 0.82, Enum.EasingStyle.Quint)
         end
     end)
     task.delay(1.16, function()
-        sh:Destroy()
+        if shimmerClip.Parent then
+            shimmerClip:Destroy()
+        end
     end)
 
     local cf = create("Frame", {
@@ -11900,16 +12006,6 @@ function Window:Notify(options)
     addCorner(pf, UDim.new(1, 0))
     addGradient(pf, ac:Lerp(Color3.new(1, 1, 1), 0.24), ac, 0)
 
-    task.defer(function()
-        if slot.Parent then
-            tween(slot, {Size = UDim2.new(1, 0, 0, card.AbsoluteSize.Y)}, 0.34, Enum.EasingStyle.Quint)
-        end
-    end)
-    tween(sl, {Position = UDim2.fromOffset(0, 0)}, 0.46, Enum.EasingStyle.Quint)
-    tween(cardScale, {Scale = 1}, 0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-    tween(card, {GroupTransparency = 0}, 0.28)
-    tween(toastShadow, {ImageTransparency = 0.82}, 0.34)
-
     local dismissed = false
     local settled = false
     local hovering = false
@@ -11924,14 +12020,52 @@ function Window:Notify(options)
         CardScale = cardScale,
         Dismissed = false
     }
-    task.delay(0.42, function()
-        settled = true
-    end)
-    card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+
+    local function measureContentHeight()
+        local scale = cardScale and cardScale.Scale or 1
+        return math.max(math.ceil(cf.AbsoluteSize.Y / math.max(scale, 0.01)), 68)
+    end
+
+    local function syncHeight(animate)
+        if dismissed or not slot.Parent or not cf.Parent then
+            return
+        end
+        local h = measureContentHeight()
+        if math.abs(h - card.Size.Y.Offset) >= 2 then
+            card.Size = UDim2.new(1, 0, 0, h)
+            sl.Size = UDim2.new(1, 0, 0, h)
+        end
+        if animate then
+            tween(slot, {Size = UDim2.new(1, 0, 0, h)}, 0.34, Enum.EasingStyle.Quint)
+        elseif settled then
+            slot.Size = UDim2.new(1, 0, 0, h)
+        end
+    end
+
+    cf:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
         if settled and not dismissed and slot.Parent then
-            slot.Size = UDim2.new(1, 0, 0, card.AbsoluteSize.Y)
+            syncHeight(false)
         end
     end)
+
+    task.defer(function()
+        if dismissed or not slot.Parent then
+            return
+        end
+        local h = measureContentHeight()
+        card.Size = UDim2.new(1, 0, 0, h)
+        sl.Size = UDim2.new(1, 0, 0, h)
+        tween(slot, {Size = UDim2.new(1, 0, 0, h)}, 0.34, Enum.EasingStyle.Quint)
+        tween(sl, {Position = UDim2.fromOffset(0, 0)}, 0.46, Enum.EasingStyle.Quint)
+        tween(cardScale, {Scale = 1}, 0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        tween(card, {GroupTransparency = 0}, 0.28)
+        tween(toastShadow, {ImageTransparency = 0.82}, 0.34)
+    end)
+    task.delay(0.42, function()
+        settled = true
+        syncHeight(false)
+    end)
+
     local function restart()
         rem = dur
         if ptw then
