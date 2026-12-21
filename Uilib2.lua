@@ -1,4 +1,3 @@
-
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -770,14 +769,14 @@ local SOUND_SPECS = {
     Success = {{0, 0.24, 523, 525, 0.26, 8, "nebula"}, {0.06, 0.28, 659, 662, 0.26, 7.2, "nebula"}, {0.12, 0.48, 988, 993, 0.3, 5.2, "bell"}, {0.18, 0.46, 1319, 1324, 0.18, 5.5, "bell"}},
     Error = {{0, 0.16, 220, 206, 0.34, 11, "pad"}, {0.095, 0.24, 165, 152, 0.36, 9, "pad"}},
     Tab = {{0, 0.085, 880, 680, 0.22, 34, "nebula"}, {0.01, 0.075, 1760, 1420, 0.1, 42, "bell"}},
-    Whoosh = {{0, 0.4, 0, 0, 0.3, 5, "air"}, {0.04, 0.28, 220, 330, 0.1, 8, "pad"}},
+    Whoosh = {{0, 0.55, 0, 0, 0.3, 4.2, "air"}, {0.04, 0.42, 220, 330, 0.12, 6.5, "pad"}},
     Pop = {{0, 0.075, 480, 860, 0.28, 26, "nebula"}},
     Tick = {{0, 0.022, 1920, 1340, 0.24, 110, "bell"}},
     Poof = {{0, 0.28, 0, 0, 0.24, 7.5, "air"}, {0.02, 0.18, 659, 988, 0.12, 14, "bell"}},
     PopUp = {{0, 0.09, 523, 740, 0.24, 22, "nebula"}, {0.04, 0.12, 988, 1080, 0.16, 20, "bell"}},
     PopDown = {{0, 0.09, 740, 500, 0.24, 22, "nebula"}, {0.04, 0.12, 440, 380, 0.16, 22, "pad"}}
 }
-local SOUND_ECHO = {Open = 0.34, Close = 0.24, SettingsOpen = 0.38, SettingsClose = 0.28, Notify = 0.34, Success = 0.32, ToggleOn = 0.2, ToggleOff = 0.14, Whoosh = 0.26, PopUp = 0.16, PopDown = 0.16}
+local SOUND_ECHO = {Open = 0.34, Close = 0.24, SettingsOpen = 0.38, SettingsClose = 0.28, Notify = 0.34, Success = 0.32, ToggleOn = 0.2, ToggleOff = 0.14, Whoosh = 0.28, PopUp = 0.16, PopDown = 0.16}
 local SOUND_GAIN = {Click = 0.52, Tab = 0.44, Whoosh = 0.58, SettingsOpen = 0.72, SettingsClose = 0.62, Notify = 0.8, Pop = 0.38, Tick = 0.28, Poof = 0.48, PopUp = 0.48, PopDown = 0.44}
 local SOUND_STEADY = {Open = true, Close = true, SettingsOpen = true, SettingsClose = true, Notify = true, Success = true, Error = true}
 
@@ -1271,16 +1270,17 @@ function Tab:Toggle(options)
     local frame, stroke
     options, frame, stroke = beginElement(self, options, {Title = "Name", Description = "Desc", CurrentValue = "Default", Value = "Default"}, "TextButton", 56, "Toggle")
     attachPressFeedback(frame)
+    local win = self.Window
     local trackWidth, knobSize = isTouch and 44 or 38, isTouch and 18 or 14
     local track = create("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(trackWidth, isTouch and 24 or 20), BackgroundColor3 = Theme.Track, BackgroundTransparency = 0.2, BorderSizePixel = 0, Active = false, Parent = frame})
     addCorner(track, UDim.new(1, 0)) addStroke(track, Color3.new(1, 1, 1), 0.35)
     local knob = create("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(knobSize, knobSize), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Active = false, Parent = track})
     addCorner(knob, UDim.new(1, 0))
     local glow = create("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 20, 1, 20), BackgroundTransparency = 1, Image = Assets.Glow, ImageColor3 = Theme.Accent, ImageTransparency = 1, ZIndex = 0, Parent = track})
-    local api = {Value = options.Default == true, _window = self.Window}
-    if options.ShowInHUD ~= false then
+    local api = {Value = options.Default == true, _window = win}
+    if options.ShowInHUD ~= false and win then
         api._hudEntry = {Kind = "Toggle", Name = options.Name or "Toggle", API = api}
-        table.insert(self.Window._hudEntries, api._hudEntry)
+        table.insert(win._hudEntries, api._hudEntry)
     end
     local function refresh(animate)
         local isOn, duration = api.Value, animate and 0.28 or 0
@@ -1297,14 +1297,17 @@ function Tab:Toggle(options)
         refresh(true)
         if value then burstSparks(track, Theme.Accent) end
         if not clicking then flashStroke(stroke) end
-        self.Window:RefreshFeatureHUD()
+        if win then win:RefreshFeatureHUD() end
         if not silent then safeCall(options.Callback, value) end
     end
     function api:Get() return api.Value end
     refresh(false)
     bindClick(frame, function() playSound(api.Value and "ToggleOff" or "ToggleOn") clicking = true api:Set(not api.Value) clicking = false end)
     local registered = registerElement(self, options, api, frame, "Toggle")
-    if api.Value then self.Window:RefreshFeatureHUD() safeCall(options.Callback, true) end
+    if api.Value then
+        if win then win:RefreshFeatureHUD() end
+        safeCall(options.Callback, true)
+    end
     return registered
 end
 
@@ -1326,9 +1329,9 @@ function Tab:Slider(options)
     create("UISizeConstraint", {MinSize = Vector2.new(14, 0), Parent = valueInput})
     local suffixLabel = createLabel({Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = suffix, TextSize = 13, TextColor3 = Theme.AccentText, TextTruncate = Enum.TextTruncate.None, Visible = false, Parent = valueChip})
     local chipButton = create("TextButton", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 2, Parent = valueChip})
-    local editing = false
+    local editing, win = false, self.Window
     local function updateChipSize(instant)
-        local scale = self.Window._in3D and 1 or math.max(self.Window.Scale.Scale, 0.01)
+        local scale = win._in3D and 1 or math.max(win.Scale.Scale, 0.01)
         local width = editing and (9 + valueInput.AbsoluteSize.X / scale + suffixLabel.TextBounds.X + 9) or (valueLabel.TextBounds.X + 18)
         if editing then suffixLabel.Position = UDim2.fromOffset(9 + valueInput.AbsoluteSize.X / scale, 0) end
         width = math.max(width, 36)
@@ -1381,17 +1384,17 @@ function Tab:Slider(options)
     function api:Get() return api.Value end
     local function setFromPointerX(px) local w = track.AbsoluteSize.X if w > 0 then api:Set(minValue + (maxValue - minValue) * math.clamp((px - track.AbsolutePosition.X) / w, 0, 1)) end end
     bindPress(dragZone, function(input)
-        if isPointerPress(input) and not self.Window._showingSettings and not self.Window._transitioning then
-            dragging, self.Window._draggingControl = true, true
+        if isPointerPress(input) and not win._showingSettings and not win._transitioning then
+            dragging, win._draggingControl = true, true
             tween(thumb, {Size = UDim2.fromOffset(16, 16)}, 0.14, Enum.EasingStyle.Exponential)
             tween(thumbGlow, {Size = UDim2.fromOffset(38, 38), ImageTransparency = 0.72}, 0.14)
-            setFromPointerX(self.Window:GetFacePointer().X)
+            setFromPointerX(win:GetFacePointer().X)
         end
     end)
-    self.Window:_listen("Changed", function(input) if dragging and isPointerMove(input) then setFromPointerX(self.Window:GetFacePointer().X) end end, api)
-    self.Window:_listen("Ended", function(input)
+    win:_listen("Changed", function(input) if dragging and isPointerMove(input) then setFromPointerX(win:GetFacePointer().X) end end, api)
+    win:_listen("Ended", function(input)
         if dragging and isPointerPress(input) then
-            dragging, self.Window._draggingControl = false, false
+            dragging, win._draggingControl = false, false
             tween(thumb, {Size = UDim2.fromOffset(12, 12)}, 0.2) tween(thumbGlow, {Size = UDim2.fromOffset(24, 24), ImageTransparency = 0.88}, 0.2)
             safeCall(options.OnRelease, api.Value) burstSparks(thumb, Theme.Accent)
         end
@@ -1403,7 +1406,7 @@ end
 function Tab:RangeSlider(options)
     options = normalizeOptions(options, {Title = "Name", Description = "Desc", CurrentValue = "Default", Value = "Default", Increment = "Step"})
     local minBound, maxBound = math.min(options.Min or 0, options.Max or 100), math.max(options.Min or 0, options.Max or 100)
-    local step, suffix = options.Step or 1, options.Suffix or ""
+    local step, suffix, win = options.Step or 1, options.Suffix or "", self.Window
     local snapper = createValueSnapper(minBound, maxBound, step)
     local snap = snapper.snap
     local defaultPair = type(options.Default) == "table" and options.Default or {minBound, maxBound}
@@ -1478,11 +1481,7 @@ function Tab:RangeSlider(options)
         if not silent then safeCall(options.Callback, newMin, newMax) end
     end
     function api:Set(a, b, silent)
-        if type(a) == "table" then
-            applyPair(a[1], a[2], b == true)
-        else
-            applyPair(a, b, silent == true)
-        end
+        if type(a) == "table" then applyPair(a[1], a[2], b == true) else applyPair(a, b, silent == true) end
     end
     function api:Get() return {api.Value[1], api.Value[2]} end
 
@@ -1492,14 +1491,14 @@ function Tab:RangeSlider(options)
         return minBound + (maxBound - minBound) * math.clamp((px - track.AbsolutePosition.X) / w, 0, 1)
     end
     bindPress(dragZone, function(input)
-        if not isPointerPress(input) or self.Window._showingSettings or self.Window._transitioning then return end
-        local v = valueFromX(self.Window:GetFacePointer().X)
+        if not isPointerPress(input) or win._showingSettings or win._transitioning then return end
+        local v = valueFromX(win:GetFacePointer().X)
         if not v then return end
         local dMin, dMax = math.abs(v - api.Value[1]), math.abs(v - api.Value[2])
         if dMin < dMax then activeHandle = "min"
         elseif dMax < dMin then activeHandle = "max"
         else activeHandle = v >= api.Value[2] and "max" or "min" end
-        self.Window._draggingControl = true
+        win._draggingControl = true
         local t = activeHandle == "min" and thumbMin or thumbMax
         local g = activeHandle == "min" and glowMin or glowMax
         tween(t, {Size = UDim2.fromOffset(16, 16)}, 0.14, Enum.EasingStyle.Exponential)
@@ -1507,19 +1506,18 @@ function Tab:RangeSlider(options)
         if activeHandle == "min" then applyPair(math.min(v, api.Value[2]), api.Value[2])
         else applyPair(api.Value[1], math.max(v, api.Value[1])) end
     end)
-    self.Window:_listen("Changed", function(input)
+    win:_listen("Changed", function(input)
         if not activeHandle or not isPointerMove(input) then return end
-        local v = valueFromX(self.Window:GetFacePointer().X)
+        local v = valueFromX(win:GetFacePointer().X)
         if not v then return end
         if activeHandle == "min" then applyPair(math.min(v, api.Value[2]), api.Value[2])
         else applyPair(api.Value[1], math.max(v, api.Value[1])) end
     end, api)
-    self.Window:_listen("Ended", function(input)
+    win:_listen("Ended", function(input)
         if not activeHandle or not isPointerPress(input) then return end
         local t = activeHandle == "min" and thumbMin or thumbMax
         local g = activeHandle == "min" and glowMin or glowMax
-        activeHandle = nil
-        self.Window._draggingControl = false
+        activeHandle, win._draggingControl = nil, false
         tween(t, {Size = UDim2.fromOffset(12, 12)}, 0.2)
         tween(g, {Size = UDim2.fromOffset(22, 22), ImageTransparency = 0.88}, 0.2)
         safeCall(options.OnRelease, api.Value[1], api.Value[2])
@@ -1688,29 +1686,21 @@ end
 
 function Tab:PlayerDropdown(options)
     options = normalizeOptions(options, {Title = "Name", Description = "Desc", CurrentOption = "Default", Value = "Default", MultipleOptions = "Multi"})
-    local excludeLocal = options.ExcludeLocal == true
-    local showDisplay = options.ShowDisplayName == true
-    local playerMap = {}
+    local excludeLocal, showDisplay, playerMap = options.ExcludeLocal == true, options.ShowDisplayName == true, {}
     local function buildList(excluding)
-        local names = {}
-        playerMap = {}
+        local names = {} playerMap = {}
         for _, player in ipairs(Players:GetPlayers()) do
             if player ~= excluding and not (excludeLocal and player == LocalPlayer) then
                 local label = showDisplay and (player.DisplayName .. " (@" .. player.Name .. ")") or player.Name
-                table.insert(names, label)
-                playerMap[label] = player
+                table.insert(names, label) playerMap[label] = player
             end
         end
-        table.sort(names)
-        return names
+        table.sort(names) return names
     end
-    options.Options = buildList(nil)
-    options.Name = options.Name or "Player"
-    options.Placeholder = options.Placeholder or "Select player"
+    options.Options, options.Name, options.Placeholder = buildList(nil), options.Name or "Player", options.Placeholder or "Select player"
     local dropdown = self:Dropdown(options)
     function dropdown:RefreshPlayers(excluding)
-        local prev = dropdown:Get()
-        local newList = buildList(excluding)
+        local prev, newList = dropdown:Get(), buildList(excluding)
         dropdown:Refresh(newList, true)
         local after = dropdown:Get()
         if type(prev) ~= type(after) or (type(prev) == "table" and rawlen(prev) ~= rawlen(after)) or (type(prev) ~= "table" and prev ~= after) then
@@ -1720,21 +1710,16 @@ function Tab:PlayerDropdown(options)
     function dropdown:GetPlayer()
         local sel = dropdown:Get()
         if type(sel) == "table" then
-            local list = {}
-            for _, label in ipairs(sel) do
-                local plr = playerMap[label]
-                if plr and plr.Parent then table.insert(list, plr) end
-            end
+            local list = {} for _, l in ipairs(sel) do local p = playerMap[l] if p and p.Parent then table.insert(list, p) end end
             return list
         end
         local plr = sel and playerMap[sel] or nil
         return (plr and plr.Parent) and plr or nil
     end
-    local addedConn = Players.PlayerAdded:Connect(function() dropdown:RefreshPlayers(nil) end)
-    local removingConn = Players.PlayerRemoving:Connect(function(leaving) dropdown:RefreshPlayers(leaving) end)
+    local ac, rc = Players.PlayerAdded:Connect(function() dropdown:RefreshPlayers(nil) end), Players.PlayerRemoving:Connect(function(l) dropdown:RefreshPlayers(l) end)
     dropdown._listeners = dropdown._listeners or {}
-    table.insert(dropdown._listeners, function() addedConn:Disconnect() end)
-    table.insert(dropdown._listeners, function() removingConn:Disconnect() end)
+    table.insert(dropdown._listeners, function() ac:Disconnect() end)
+    table.insert(dropdown._listeners, function() rc:Disconnect() end)
     return dropdown
 end
 
@@ -1749,9 +1734,9 @@ function Tab:Input(options)
     local maxLength = tonumber(options.MaxLength)
     local function limitText(text) text = tostring(text or "") if maxLength and string.len(text) > maxLength then return text:sub(1, maxLength) end return text end
     local textBox = create("TextBox", {Position = UDim2.fromOffset(icon and 30 or 8, 0), Size = UDim2.new(1, icon and -38 or -16, 1, 0), BackgroundTransparency = 1, Text = limitText(options.Default), PlaceholderText = options.Placeholder or "", PlaceholderColor3 = Theme.Muted, TextColor3 = Theme.Text, TextSize = 14, FontFace = Fonts.Regular, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = options.ClearOnFocus == true, TextTruncate = Enum.TextTruncate.None, ClipsDescendants = true, Parent = field})
-    local focused, textOffset = false, (icon and 30 or 8) + 8
+    local focused, textOffset, win = false, (icon and 30 or 8) + 8, self.Window
     local function updateFieldSize(instant)
-        local scale = self.Window._in3D and 1 or math.max(self.Window.Scale.Scale, 0.01)
+        local scale = win._in3D and 1 or math.max(win.Scale.Scale, 0.01)
         local maxWidth = math.clamp(frame.AbsoluteSize.X / scale - 144, 100, 200)
         local textWidth = string.len(textBox.Text) == 0 and math.min(textBox.TextBounds.X, 90) or textBox.TextBounds.X
         local width = math.min(math.clamp(textWidth + textOffset + 12, 90, maxWidth) + (focused and 8 or 0), maxWidth + 8)
@@ -1775,15 +1760,15 @@ function Tab:Keybind(options)
     local frame, stroke, rowHeight, titleLabel, descLabel
     options, frame, stroke, rowHeight, titleLabel, descLabel = beginElement(self, options, {Title = "Name", Description = "Desc", CurrentKeybind = "Default", Value = "Default"}, "Frame", 110, "Keybind")
     options.Default = parseKeyCode(options.Default)
-    local isHoldMode = options.Mode == "Hold"
+    local isHoldMode, win = options.Mode == "Hold", self.Window
     local chipButton = create("TextButton", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(44, CHIP_HEIGHT), BackgroundColor3 = Theme.Surface, BackgroundTransparency = 0.22, BorderSizePixel = 0, Text = "", AutoButtonColor = false, ClipsDescendants = true, Parent = frame})
     addCorner(chipButton, UDim.new(0, CHIP_RADIUS))
     local chipStroke = addStroke(chipButton, Color3.new(1, 1, 1), 0.35)
     local keyLabel = createLabel({Size = UDim2.new(1, 0, 1, 0), TextSize = 13, TextColor3 = Theme.Muted, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None, Parent = chipButton})
-    local api = {Value = options.Default, Listening = false, Held = false, HoldMode = isHoldMode, _window = self.Window}
-    if options.ShowInHUD ~= false then
+    local api = {Value = options.Default, Listening = false, Held = false, HoldMode = isHoldMode, _window = win}
+    if options.ShowInHUD ~= false and win then
         api._hudEntry = {Kind = "Keybind", Name = options.Name or "Keybind", API = api}
-        table.insert(self.Window._hudEntries, api._hudEntry)
+        table.insert(win._hudEntries, api._hudEntry)
     end
     local function updateChipSize(instant)
         local width = math.max(keyLabel.TextBounds.X + 20, isTouch and 44 or 36)
@@ -1799,7 +1784,7 @@ function Tab:Keybind(options)
     local function releaseHeld()
         if api.Held then
             api.Held = false
-            self.Window:RefreshFeatureHUD()
+            if win then win:RefreshFeatureHUD() end
             safeCall(options.Callback, false)
         end
     end
@@ -1809,29 +1794,29 @@ function Tab:Keybind(options)
         api.Value, api.Listening = parseKeyCode(keyCode), false
         refreshDisplay()
         if not wasListening then flashStroke(stroke) end
-        self.Window:RefreshFeatureHUD()
+        if win then win:RefreshFeatureHUD() end
         if not silent then safeCall(options.OnChanged, api.Value) end
     end
     bindClick(chipButton, function() api.Listening = not api.Listening refreshDisplay() end)
-    self.Window:_listen("Began", function(input, processed)
+    win:_listen("Began", function(input, processed)
         if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
         if api.Listening and UserInputService:GetFocusedTextBox() then api.Listening = false refreshDisplay() return end
         if api.Listening then
-            self.Window._consumedKey, self.Window._consumedAt = input.KeyCode, os.clock()
+            win._consumedKey, win._consumedAt = input.KeyCode, os.clock()
             if input.KeyCode == Enum.KeyCode.Escape then api.Listening = false refreshDisplay()
             elseif input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Delete then api:Set(nil)
             else api:Set(input.KeyCode) end
             return
         end
         if processed or api.Locked or api.Value == nil or input.KeyCode ~= api.Value then return end
-        if isHoldMode then api.Held = true self.Window:RefreshFeatureHUD() safeCall(options.Callback, true)
+        if isHoldMode then api.Held = true win:RefreshFeatureHUD() safeCall(options.Callback, true)
         else safeCall(options.Callback, input.KeyCode) end
     end, api)
-    if isHoldMode then self.Window:_listen("Ended", function(input) if input.KeyCode == api.Value then releaseHeld() end end, api) end
+    if isHoldMode then win:_listen("Ended", function(input) if input.KeyCode == api.Value then releaseHeld() end end, api) end
     refreshDisplay() task.defer(updateChipSize, true)
     function api:Get() return api.Value end
     local registered = registerElement(self, options, api, frame, "Keybind", "OnChanged")
-    if api.Value ~= nil then self.Window:RefreshFeatureHUD() end
+    if api.Value ~= nil and win then win:RefreshFeatureHUD() end
     return registered
 end
 
@@ -1842,6 +1827,7 @@ function Tab:ColorPicker(options)
     local frame, stroke, rowHeight
     options, frame, stroke, rowHeight = beginElement(self, options, {Title = "Name", Description = "Desc", Color = "Default", CurrentValue = "Default", Value = "Default"}, "Frame")
     frame.ClipsDescendants = true
+    local win = self.Window
     local headerButton = create("TextButton", {Size = UDim2.new(1, 0, 0, rowHeight), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = frame})
     createTitleLabels(headerButton, options.Name or "Color", options.Desc, 90)
     local swatch = create("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -34, 0.5, 0), Size = UDim2.fromOffset(36, 20), BorderSizePixel = 0, Parent = headerButton})
@@ -1894,10 +1880,10 @@ function Tab:ColorPicker(options)
     bindClick(headerButton, function() setOpen(not api.Open) end)
     local function pickSV(pos) sat, bri = math.clamp((pos.X - saturationArea.AbsolutePosition.X) / math.max(saturationArea.AbsoluteSize.X, 1), 0, 1), 1 - math.clamp((pos.Y - saturationArea.AbsolutePosition.Y) / math.max(saturationArea.AbsoluteSize.Y, 1), 0, 1) applyColor(0.04) end
     local function pickH(pos) hue = math.clamp((pos.Y - hueBar.AbsolutePosition.Y) / math.max(hueBar.AbsoluteSize.Y, 1), 0, 0.999) applyColor(0.04) end
-    bindPress(saturationArea, function(input) if isPointerPress(input) and not self.Window._showingSettings and not self.Window._transitioning then activeDrag, self.Window._draggingControl = "sv", true tween(areaCursor, {Size = UDim2.fromOffset(14, 14)}, 0.14, Enum.EasingStyle.Exponential) pickSV(self.Window:GetFacePointer()) end end)
-    bindPress(hueBar, function(input) if isPointerPress(input) and not self.Window._showingSettings and not self.Window._transitioning then activeDrag, self.Window._draggingControl = "hue", true tween(hueCursor, {Size = UDim2.fromOffset(20, 7)}, 0.14, Enum.EasingStyle.Exponential) pickH(self.Window:GetFacePointer()) end end)
-    self.Window:_listen("Changed", function(input) if not activeDrag or not isPointerMove(input) then return end local p = self.Window:GetFacePointer() if activeDrag == "sv" then pickSV(p) else pickH(p) end end, api)
-    self.Window:_listen("Ended", function(input) if activeDrag and isPointerPress(input) then activeDrag, self.Window._draggingControl = nil, false tween(areaCursor, {Size = UDim2.fromOffset(10, 10)}, 0.2) tween(hueCursor, {Size = UDim2.fromOffset(18, 5)}, 0.2) end end, api)
+    bindPress(saturationArea, function(input) if isPointerPress(input) and not win._showingSettings and not win._transitioning then activeDrag, win._draggingControl = "sv", true tween(areaCursor, {Size = UDim2.fromOffset(14, 14)}, 0.14, Enum.EasingStyle.Exponential) pickSV(win:GetFacePointer()) end end)
+    bindPress(hueBar, function(input) if isPointerPress(input) and not win._showingSettings and not win._transitioning then activeDrag, win._draggingControl = "hue", true tween(hueCursor, {Size = UDim2.fromOffset(20, 7)}, 0.14, Enum.EasingStyle.Exponential) pickH(win:GetFacePointer()) end end)
+    win:_listen("Changed", function(input) if not activeDrag or not isPointerMove(input) then return end local p = win:GetFacePointer() if activeDrag == "sv" then pickSV(p) else pickH(p) end end, api)
+    win:_listen("Ended", function(input) if activeDrag and isPointerPress(input) then activeDrag, win._draggingControl = nil, false tween(areaCursor, {Size = UDim2.fromOffset(10, 10)}, 0.2) tween(hueCursor, {Size = UDim2.fromOffset(18, 5)}, 0.2) end end, api)
     hexInput.Focused:Connect(function() tween(hexStroke, {Color = Theme.Accent, Transparency = 0}, 0.15) end)
     hexInput.FocusLost:Connect(function() tween(hexStroke, {Color = Color3.new(1, 1, 1), Transparency = 0.35}, 0.15) local r, g, b = hexInput.Text:match(HEX_PATTERN) if r then api:Set(Color3.fromRGB(tonumber(r, 16), tonumber(g, 16), tonumber(b, 16))) else hexInput.Text = toHex(api.Value) end end)
     updateVisuals(0)
@@ -1907,7 +1893,7 @@ end
 function Tab:Stepper(options)
     local frame, stroke, rowHeight, titleLabel, descLabel
     options, frame, stroke, rowHeight, titleLabel, descLabel = beginElement(self, options, {Title = "Name", Description = "Desc", CurrentValue = "Default", Value = "Default", Increment = "Step"}, "Frame", 150, "Stepper")
-    local minV, maxV, step, suffix = math.min(options.Min or 0, options.Max or 100), math.max(options.Min or 0, options.Max or 100), options.Step or 1, options.Suffix or ""
+    local minV, maxV, step, suffix, win = math.min(options.Min or 0, options.Max or 100), math.max(options.Min or 0, options.Max or 100), options.Step or 1, options.Suffix or "", self.Window
     local snapper = createValueSnapper(minV, maxV, step)
     local box = create("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(0, CHIP_HEIGHT), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Theme.Surface, BackgroundTransparency = 0.22, BorderSizePixel = 0, Parent = frame})
     addCorner(box, UDim.new(0, CHIP_RADIUS)) local boxStroke = addStroke(box, Color3.new(1, 1, 1), 0.35)
@@ -1915,7 +1901,7 @@ function Tab:Stepper(options)
     local function mkBtn(txt, ord) local b = create("TextButton", {Size = UDim2.fromOffset(CHIP_HEIGHT, CHIP_HEIGHT), BackgroundTransparency = 1, Text = txt, TextColor3 = Theme.Muted, TextSize = 18, FontFace = Fonts.Medium, AutoButtonColor = false, LayoutOrder = ord, Parent = box}) bindHover(b, function() tween(b, {TextColor3 = Theme.AccentText}, 0.12) end, function() tween(b, {TextColor3 = Theme.Muted}, 0.2) end) return b end
     local decB, valL, incB = mkBtn("−", 1), createLabel({Size = UDim2.new(0, 30, 1, 0), TextSize = 13, TextColor3 = Theme.AccentText, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 2, Parent = box}), mkBtn("+", 3)
     valL:GetPropertyChangedSignal("TextBounds"):Connect(function() tween(valL, {Size = UDim2.new(0, math.max(valL.TextBounds.X + 12, 30), 1, 0)}, 0.2) end)
-    box:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() local s = self.Window._in3D and 1 or math.max(self.Window.Scale.Scale, 0.01) resizeTitleLabels(titleLabel, descLabel, box.AbsoluteSize.X / s + 20) end)
+    box:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() local s = win._in3D and 1 or math.max(win.Scale.Scale, 0.01) resizeTitleLabels(titleLabel, descLabel, box.AbsoluteSize.X / s + 20) end)
     local api, nudging = {Value = math.clamp(options.Default or minV, minV, maxV)}, false
     local function refresh() valL.Text = snapper.format(api.Value) .. suffix tween(decB, {TextTransparency = api.Value <= minV and 0.6 or 0}, 0.15) tween(incB, {TextTransparency = api.Value >= maxV and 0.6 or 0}, 0.15) end
     function api:Set(v, silent) v = snapper.snap(tonumber(v) or minV) if v == api.Value then return end api.Value = v refresh() if not nudging then flashStroke(stroke) end if not silent then safeCall(options.Callback, v) end end
@@ -1925,7 +1911,7 @@ function Tab:Stepper(options)
         local pc, h = 0, false
         bindPress(b, function(i) if not isPointerPress(i) then return end pc += 1 local cp = pc h = true nudge(d) task.delay(0.4, function() while h and pc == cp and not api.Locked and not api._destroyed and b.Parent do nudge(d) task.wait(0.07) end end) end)
         b.InputEnded:Connect(function(i) if isPointerPress(i) then h = false end end)
-        self.Window:_listen("Ended", function(i) if isPointerPress(i) then h = false end end, api)
+        win:_listen("Ended", function(i) if isPointerPress(i) then h = false end end, api)
         b.MouseLeave:Connect(function() h = false end)
     end
     bindRep(decB, -1) bindRep(incB, 1) refresh()
@@ -3082,7 +3068,7 @@ function Window:_buildSettingsBody(options)
         addDropdown("System", "Cursor Style", "Choose the monochrome cursor finish", {"Frost", "Obsidian", "Chrome", "Ivory", "Crimson", "Cycle", "Random"}, options.CursorStyle or "Random", function(v) self:SetCursorStyle(v) end)
     end
     addKeybind("System", "Toggle UI Keybind", "Press this key to hide or show the window", self.Keybind, function(k) self:SetKeybind(k) end)
-    self._settingsSync.CollapseEnabled = addToggle("System", "Taskbar Collapse", "Two-bar pull-down collapse vs morph into icon", options.CollapseEnabled ~= false, function(v) self:SetCollapseEnabled(v) end)
+    self._settingsSync.CollapseEnabled = addToggle("System", "Taskbar Collapse", "Top & bottom shutter collapse vs morph into icon", options.CollapseEnabled ~= false, function(v) self:SetCollapseEnabled(v) end)
     addToggle("System", "Keep On Screen", "Prevent dragging the window outside the viewport", options.KeepOnScreen ~= false, function(v) self:SetKeepOnScreen(v) end)
     addToggle("System", "Click Ripple Effects", "Expanding frosted ring on click", options.ClickEffect ~= false, function(v) self.ClickEffect = v end)
     addToggle("System", "Sound Effects", "Nebula-style spatial glass & chime SFX", Library.SoundsEnabled, function(v) Library:SetSoundEnabled(v) end)
@@ -3252,9 +3238,7 @@ end
 function Window:_getTaskbarCenter()
     local guiSize = self.Gui.AbsoluteSize
     local base = self._taskbarBase
-    local cx = base.X.Scale * guiSize.X + base.X.Offset
-    local cy = base.Y.Scale * guiSize.Y + base.Y.Offset + TASKBAR_HEIGHT * 0.5
-    return Vector2.new(cx, cy)
+    return Vector2.new(base.X.Scale * guiSize.X + base.X.Offset, base.Y.Scale * guiSize.Y + base.Y.Offset + TASKBAR_HEIGHT * 0.5)
 end
 
 function Window:_restoreCorners()
@@ -3284,37 +3268,54 @@ function Window:_playCollapseToTaskbar(generation)
     if self.Shadow then self.Shadow.Visible = false end
 
     local fx = create("Frame", {Name = "CollapseBarsFX", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 95, Parent = face})
-    local shutterVeil = create("Frame", {Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Theme.GlassTint, BackgroundTransparency = 0.08, BorderSizePixel = 0, ZIndex = 95, Parent = fx})
-    local barUpper = create("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(1, 0, 0, 12), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.04, BorderSizePixel = 0, ZIndex = 97, Parent = fx})
-    addCorner(barUpper, UDim.new(1, 0))
-    addStroke(barUpper, Theme.Stroke, 0.25, 1)
-    local barLower = create("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 15), Size = UDim2.new(0.88, 0, 0, 5), BackgroundColor3 = Theme.Accent, BackgroundTransparency = 0.14, BorderSizePixel = 0, ZIndex = 96, Parent = fx})
-    addCorner(barLower, UDim.new(1, 0))
+    local topVeil = create("Frame", {AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Theme.GlassTint, BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 95, Parent = fx})
+    local bottomVeil = create("Frame", {AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Theme.GlassTint, BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 95, Parent = fx})
 
-    tween(shutterVeil, {Size = UDim2.new(1, 0, 1, 0)}, 0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-    tween(barUpper, {Position = UDim2.new(0.5, 0, 0.5, -9)}, 0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-    tween(barLower, {Position = UDim2.new(0.5, 0, 0.5, 6)}, 0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
+    local topBar = create("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.new(1, -18, 0, 10), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.04, BorderSizePixel = 0, ZIndex = 97, Parent = fx})
+    addCorner(topBar, UDim.new(1, 0))
+    local topBarStroke = addStroke(topBar, Theme.Stroke, 0.2, 1)
+    local topBarCore = create("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.6, 0, 0, 2), BackgroundColor3 = Theme.Accent, BackgroundTransparency = 0.3, BorderSizePixel = 0, Parent = topBar})
+    addCorner(topBarCore, UDim.new(1, 0))
 
-    task.delay(0.16, function()
+    local bottomBar = create("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -18, 0, 10), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.04, BorderSizePixel = 0, ZIndex = 97, Parent = fx})
+    addCorner(bottomBar, UDim.new(1, 0))
+    local bottomBarStroke = addStroke(bottomBar, Theme.Stroke, 0.2, 1)
+    local bottomBarCore = create("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.6, 0, 0, 2), BackgroundColor3 = Theme.Accent, BackgroundTransparency = 0.3, BorderSizePixel = 0, Parent = bottomBar})
+    addCorner(bottomBarCore, UDim.new(1, 0))
+
+    tween(topVeil, {Size = UDim2.new(1, 0, 0.5, 2)}, 0.42, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+    tween(bottomVeil, {Size = UDim2.new(1, 0, 0.5, 2)}, 0.42, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+    tween(topBar, {Position = UDim2.new(0.5, 0, 0.5, -1)}, 0.42, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+    tween(bottomBar, {Position = UDim2.new(0.5, 0, 0.5, 1)}, 0.42, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+
+    task.delay(0.4, function()
         if self._stateGeneration ~= generation or self._destroyed then fx:Destroy() return end
+        local seam = create("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -24, 0, 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 98, Parent = fx})
+        tween(seam, {Size = UDim2.new(0.4, 0, 0, 1), BackgroundTransparency = 1}, 0.28, Enum.EasingStyle.Quad)
+
         self._syncTaskbarWidth()
         local targetW = math.max(self.Taskbar.AbsoluteSize.X, 180)
-        tween(root, {Size = UDim2.fromOffset(targetW, TASKBAR_HEIGHT), Position = UDim2.fromOffset(dockCenter.X, dockCenter.Y)}, 0.34, Enum.EasingStyle.Exponential)
-        tween(self.Scale, {Scale = 1}, 0.34, Enum.EasingStyle.Exponential)
-        if faceCorner then tween(faceCorner, {CornerRadius = UDim.new(0, TASKBAR_HEIGHT / 2)}, 0.3, Enum.EasingStyle.Quint) end
-        if innerCorner then tween(innerCorner, {CornerRadius = UDim.new(0, TASKBAR_HEIGHT / 2 - 1)}, 0.3, Enum.EasingStyle.Quint) end
-        tween(barUpper, {BackgroundTransparency = 1}, 0.24)
-        tween(barLower, {BackgroundTransparency = 1}, 0.24)
+        tween(root, {Size = UDim2.fromOffset(targetW, TASKBAR_HEIGHT), Position = UDim2.fromOffset(dockCenter.X, dockCenter.Y)}, 0.48, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
+        tween(self.Scale, {Scale = 1}, 0.48, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
+        if faceCorner then tween(faceCorner, {CornerRadius = UDim.new(0, TASKBAR_HEIGHT / 2)}, 0.42, Enum.EasingStyle.Quint) end
+        if innerCorner then tween(innerCorner, {CornerRadius = UDim.new(0, TASKBAR_HEIGHT / 2 - 1)}, 0.42, Enum.EasingStyle.Quint) end
+
+        tween(topBar, {BackgroundTransparency = 1}, 0.34)
+        tween(topBarStroke, {Transparency = 1}, 0.28)
+        tween(topBarCore, {BackgroundTransparency = 1}, 0.28)
+        tween(bottomBar, {BackgroundTransparency = 1}, 0.34)
+        tween(bottomBarStroke, {Transparency = 1}, 0.28)
+        tween(bottomBarCore, {BackgroundTransparency = 1}, 0.28)
     end)
 
-    task.delay(0.38, function()
+    task.delay(0.8, function()
         if self._stateGeneration ~= generation or self._destroyed then fx:Destroy() return end
         self:_animateTaskbarIn(true)
-        tween(face, {GroupTransparency = 1}, 0.14, Enum.EasingStyle.Quad)
-        tween(faceStroke, {Transparency = 1}, 0.12)
+        tween(face, {GroupTransparency = 1}, 0.18, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        tween(faceStroke, {Transparency = 1}, 0.16)
     end)
 
-    task.delay(0.54, function()
+    task.delay(1.0, function()
         fx:Destroy()
         if self._stateGeneration == generation and self.State ~= "Open" then
             root.Visible = false
@@ -3331,9 +3332,8 @@ end
 
 function Window:_getReopenCenter()
     if not self._reopenHolder then return Vector2.new(38, self.Gui.AbsoluteSize.Y * 0.5) end
-    local sz = self._reopenSize or 46
-    local p, ax, ay = self._reopenHolder.Position, self._reopenHolder.AnchorPoint.X, self._reopenHolder.AnchorPoint.Y
-    return Vector2.new(p.X.Scale * self.Gui.AbsoluteSize.X + p.X.Offset + (0.5 - ax) * sz, p.Y.Scale * self.Gui.AbsoluteSize.Y + p.Y.Offset + (0.5 - ay) * sz)
+    local p = self._reopenHolder.Position
+    return Vector2.new(p.X.Scale * self.Gui.AbsoluteSize.X + p.X.Offset, p.Y.Scale * self.Gui.AbsoluteSize.Y + p.Y.Offset)
 end
 
 function Window:_playMorphToIcon(generation)
@@ -3348,17 +3348,17 @@ function Window:_playMorphToIcon(generation)
     root.Position, root.Visible = UDim2.fromOffset(curCenter.X, curCenter.Y), true
     if self.Shadow then self.Shadow.Visible = false end
     playSound("Poof")
-    tween(root, {Position = UDim2.fromOffset(iconCenter.X, iconCenter.Y)}, 0.36, Enum.EasingStyle.Exponential)
-    tween(self.Scale, {Scale = 0.08}, 0.36, Enum.EasingStyle.Exponential)
-    if faceCorner then tween(faceCorner, {CornerRadius = UDim.new(0, 220)}, 0.28, Enum.EasingStyle.Quint) end
-    if innerCorner then tween(innerCorner, {CornerRadius = UDim.new(0, 220)}, 0.28, Enum.EasingStyle.Quint) end
-    tween(face, {GroupTransparency = 1}, 0.26, Enum.EasingStyle.Quad)
-    tween(faceStroke, {Transparency = 1}, 0.2)
-    task.delay(0.22, function()
+    tween(root, {Position = UDim2.fromOffset(iconCenter.X, iconCenter.Y)}, 0.42, Enum.EasingStyle.Exponential)
+    tween(self.Scale, {Scale = 0.08}, 0.42, Enum.EasingStyle.Exponential)
+    if faceCorner then tween(faceCorner, {CornerRadius = UDim.new(0, 220)}, 0.34, Enum.EasingStyle.Quint) end
+    if innerCorner then tween(innerCorner, {CornerRadius = UDim.new(0, 220)}, 0.34, Enum.EasingStyle.Quint) end
+    tween(face, {GroupTransparency = 1}, 0.3, Enum.EasingStyle.Quad)
+    tween(faceStroke, {Transparency = 1}, 0.24)
+    task.delay(0.24, function()
         if self._stateGeneration ~= generation or self._destroyed then return end
         self:_updateReopenButton()
     end)
-    task.delay(0.38, function()
+    task.delay(0.44, function()
         self._animatingHide = false
         self:_restoreCorners()
         if self._stateGeneration == generation and self.State ~= "Open" then
@@ -3381,13 +3381,13 @@ function Window:_playMorphFromIcon(generation)
     if innerCorner then innerCorner.CornerRadius = UDim.new(0, 220) end
     face.GroupTransparency, faceStroke.Transparency, root.Visible = 1, 1, true
     if self.Shadow then self.Shadow.Visible = false end
-    tween(root, {Position = UDim2.fromOffset(targetCenter.X, targetCenter.Y)}, 0.44, Enum.EasingStyle.Exponential)
-    tween(self.Scale, {Scale = fitScale}, 0.44, Enum.EasingStyle.Exponential)
-    if faceCorner then tween(faceCorner, {CornerRadius = UDim.new(0, BODY_RADIUS)}, 0.34, Enum.EasingStyle.Quint) end
-    if innerCorner then tween(innerCorner, {CornerRadius = UDim.new(0, BODY_RADIUS - 1)}, 0.34, Enum.EasingStyle.Quint) end
-    tween(face, {GroupTransparency = 0}, 0.32, Enum.EasingStyle.Exponential)
+    tween(root, {Position = UDim2.fromOffset(targetCenter.X, targetCenter.Y)}, 0.46, Enum.EasingStyle.Exponential)
+    tween(self.Scale, {Scale = fitScale}, 0.46, Enum.EasingStyle.Exponential)
+    if faceCorner then tween(faceCorner, {CornerRadius = UDim.new(0, BODY_RADIUS)}, 0.36, Enum.EasingStyle.Quint) end
+    if innerCorner then tween(innerCorner, {CornerRadius = UDim.new(0, BODY_RADIUS - 1)}, 0.36, Enum.EasingStyle.Quint) end
+    tween(face, {GroupTransparency = 0}, 0.34, Enum.EasingStyle.Exponential)
     tween(faceStroke, {Transparency = 0.08}, 0.28)
-    task.delay(0.46, function()
+    task.delay(0.48, function()
         self._animatingHide = false
         if self._stateGeneration ~= generation or self._destroyed then return end
         self:_restoreCorners()
@@ -3419,15 +3419,32 @@ function Window:_playExpandFromTaskbar(generation)
     face.GroupTransparency, faceStroke.Transparency, root.Visible = 1, 1, true
     if self.Shadow then self.Shadow.Visible = false end
 
-    self:_animateTaskbarOut(true)
-    tween(face, {GroupTransparency = 0}, 0.24, Enum.EasingStyle.Quad)
-    tween(faceStroke, {Transparency = 0.08}, 0.24)
-    tween(root, {Size = startSize, Position = UDim2.fromOffset(targetCenter.X, targetCenter.Y)}, 0.44, Enum.EasingStyle.Exponential)
-    tween(self.Scale, {Scale = fitScale}, 0.44, Enum.EasingStyle.Exponential)
-    if faceCorner then tween(faceCorner, {CornerRadius = UDim.new(0, BODY_RADIUS)}, 0.36, Enum.EasingStyle.Quint) end
-    if innerCorner then tween(innerCorner, {CornerRadius = UDim.new(0, BODY_RADIUS - 1)}, 0.36, Enum.EasingStyle.Quint) end
+    local fx = create("Frame", {Name = "ExpandBarsFX", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 95, Parent = face})
+    local topVeil = create("Frame", {AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(1, 0, 0.5, 2), BackgroundColor3 = Theme.GlassTint, BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 95, Parent = fx})
+    local bottomVeil = create("Frame", {AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0.5, 2), BackgroundColor3 = Theme.GlassTint, BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 95, Parent = fx})
+    local topBar = create("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.5, -1), Size = UDim2.new(1, -18, 0, 10), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.12, BorderSizePixel = 0, ZIndex = 97, Parent = fx})
+    addCorner(topBar, UDim.new(1, 0))
+    local bottomBar = create("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 1), Size = UDim2.new(1, -18, 0, 10), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.12, BorderSizePixel = 0, ZIndex = 97, Parent = fx})
+    addCorner(bottomBar, UDim.new(1, 0))
 
-    task.delay(0.46, function()
+    self:_animateTaskbarOut(true)
+    tween(face, {GroupTransparency = 0}, 0.2, Enum.EasingStyle.Quad)
+    tween(faceStroke, {Transparency = 0.08}, 0.2)
+    tween(root, {Size = startSize, Position = UDim2.fromOffset(targetCenter.X, targetCenter.Y)}, 0.48, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    tween(self.Scale, {Scale = fitScale}, 0.48, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    if faceCorner then tween(faceCorner, {CornerRadius = UDim.new(0, BODY_RADIUS)}, 0.4, Enum.EasingStyle.Quint) end
+    if innerCorner then tween(innerCorner, {CornerRadius = UDim.new(0, BODY_RADIUS - 1)}, 0.4, Enum.EasingStyle.Quint) end
+
+    task.delay(0.24, function()
+        if not fx.Parent then return end
+        tween(topVeil, {Size = UDim2.new(1, 0, 0, 0)}, 0.36, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        tween(bottomVeil, {Size = UDim2.new(1, 0, 0, 0)}, 0.36, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        tween(topBar, {Position = UDim2.new(0.5, 0, 0, 0), BackgroundTransparency = 1}, 0.36, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        tween(bottomBar, {Position = UDim2.new(0.5, 0, 1, 0), BackgroundTransparency = 1}, 0.36, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+    end)
+
+    task.delay(0.64, function()
+        fx:Destroy()
         self._animatingHide = false
         if self._stateGeneration ~= generation or self._destroyed then return end
         self:_restoreCorners()
@@ -3438,14 +3455,8 @@ function Window:_playExpandFromTaskbar(generation)
 end
 
 function Window:_animateWindowIn(fromTaskbar, generation)
-    if fromTaskbar then
-        self:_playExpandFromTaskbar(generation)
-        return
-    end
-    if self._reopenHolder then
-        self:_playMorphFromIcon(generation)
-        return
-    end
+    if fromTaskbar then self:_playExpandFromTaskbar(generation) return end
+    if self._reopenHolder then self:_playMorphFromIcon(generation) return end
     local wantLive3D = self.Mode3D == "Mouse Tilt (from 3D)" and workspace.CurrentCamera ~= nil
     local face, faceStroke = self:_activeFace(), self._showingSettings and self.SettingsStroke or self.BodyStroke
     self:_restoreCorners()
@@ -3477,14 +3488,14 @@ function Window:_animateTaskbarIn(inPlace)
     self._taskbarStroke.Transparency = 1
     self._taskbarShadow.ImageTransparency = 1
     taskbar.Visible = true
-    local d = inPlace and 0.14 or 0.28
-    tween(self._taskbarBar, {GroupTransparency = 0}, d)
+    local d = inPlace and 0.18 or 0.3
+    tween(self._taskbarBar, {GroupTransparency = 0}, d, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
     tween(self._taskbarStroke, {Transparency = 0.08}, d)
-    tween(self._taskbarShadow, {ImageTransparency = 0.7}, d + 0.1)
+    tween(self._taskbarShadow, {ImageTransparency = 0.7}, d + 0.12)
 end
 
 function Window:_animateTaskbarOut(inPlace)
-    local d = inPlace and 0.16 or 0.24
+    local d = inPlace and 0.18 or 0.24
     if not inPlace then
         tween(self.Taskbar, {Position = UDim2.new(self._taskbarBase.X.Scale, self._taskbarBase.X.Offset, 0, -40)}, d, Enum.EasingStyle.Exponential)
     end
@@ -3505,13 +3516,10 @@ function Window:_setState(state)
     self._stateGeneration += 1
     local gen = self._stateGeneration
     local function still() return self._stateGeneration == gen and not self._destroyed end
+    local cleanupDelay = (state == "Taskbar" and previous == "Open") and 1.04 or 0.66
     if state == "Open" then
-        if previous == "Taskbar" then
-            self:_animateWindowIn(true, gen)
-        else
-            self:_animateWindowIn(false, gen)
-        end
-        task.delay(0.55, function() if still() then self:_clampToScreen() end end)
+        if previous == "Taskbar" then self:_animateWindowIn(true, gen) else self:_animateWindowIn(false, gen) end
+        task.delay(cleanupDelay, function() if still() then self:_clampToScreen() end end)
     elseif state == "Taskbar" then
         if previous == "Open" then self:_playCollapseToTaskbar(gen)
         else self:_updateReopenButton() self:_animateTaskbarIn(false) end
@@ -3519,7 +3527,7 @@ function Window:_setState(state)
         if previous == "Open" then self:_playMorphToIcon(gen)
         else self:_animateTaskbarOut(false) self:_updateReopenButton() end
     end
-    task.delay(0.58, function()
+    task.delay(cleanupDelay, function()
         if not still() then return end
         if self.State ~= "Open" then self.Root.Visible = false end
         if self.State ~= "Taskbar" then self.Taskbar.Visible = false end
@@ -3644,16 +3652,18 @@ function Window:_createReopenButton(options)
         return math.clamp(math.floor(minDim * 0.056), isTouch and 46 or 42, isTouch and 56 or 52)
     end
     local sz = computeSize()
+    local edgeMargin = isTouch and 14 or 18
     local radius = shape == "Square" and UDim.new(0, math.floor(sz * 0.32)) or UDim.new(1, 0)
-    local holder = create("Frame", {Name = "ReopenButton", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, isTouch and 14 or 18, 0.5, 0), Size = UDim2.fromOffset(sz, sz), BackgroundTransparency = 1, Visible = false, ZIndex = 42, Parent = gui})
+
+    local holder = create("Frame", {Name = "ReopenButton", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, edgeMargin + sz * 0.5, 0.5, 0), Size = UDim2.fromOffset(sz, sz), BackgroundTransparency = 1, Visible = false, ZIndex = 42, Parent = gui})
     local holderScale = create("UIScale", {Scale = 0.01, Parent = holder})
 
-    local ring = create("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 42, Parent = holder})
+    local ring = create("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 42, Parent = holder})
     local ringCorner = addCorner(ring, radius)
     loopTween(create("UIScale", {Parent = ring}), {Scale = 1.24}, 1.45)
     loopTween(addStroke(ring, Theme.Accent, 0.52, 1.4), {Transparency = 1}, 1.45)
 
-    local glassCircle = create("CanvasGroup", {Name = "GlassOrb", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.GlassTint, BackgroundTransparency = 0.2, BorderSizePixel = 0, GroupTransparency = 1, ZIndex = 43, Parent = holder})
+    local glassCircle = create("CanvasGroup", {Name = "GlassOrb", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.GlassTint, BackgroundTransparency = 0.2, BorderSizePixel = 0, GroupTransparency = 1, ZIndex = 43, Parent = holder})
     local orbCorner = addCorner(glassCircle, radius)
     local orbStroke = addStroke(glassCircle, Color3.new(1, 1, 1), 0.12, 1.5)
     addFresnelGradient(orbStroke, 42, 0.06, 0.52)
@@ -3668,7 +3678,7 @@ function Window:_createReopenButton(options)
     local logo = create("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.52, 0.52), BackgroundTransparency = 1, ImageColor3 = Theme.Accent, ScaleType = Enum.ScaleType.Fit, ZIndex = 45, Parent = glassCircle})
     applyIcon(logo, options.Icon or Assets.Logo)
 
-    local activeDot = create("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 2), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Visible = false, ZIndex = 46, Parent = holder})
+    local activeDot = create("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.84, 0.16), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Visible = false, ZIndex = 46, Parent = holder})
     addCorner(activeDot, UDim.new(1, 0))
     addStroke(activeDot, Color3.new(1, 1, 1), 0, 1.6)
 
@@ -3701,7 +3711,8 @@ function Window:_createReopenButton(options)
     button.InputBegan:Connect(function(input)
         if isPointerPress(input) then
             pressing, moved, pressOrigin = true, false, getPointerPosition()
-            grabOffset = pressOrigin - holder.AbsolutePosition
+            local curCenter = holder.AbsolutePosition + holder.AbsoluteSize * 0.5 - gui.AbsolutePosition
+            grabOffset = pressOrigin - curCenter
             tween(holderScale, {Scale = 0.9}, 0.08)
         end
     end)
@@ -3710,9 +3721,9 @@ function Window:_createReopenButton(options)
         local ptr = getPointerPosition()
         if (ptr - pressOrigin).Magnitude > 6 then moved = true end
         if not moved then return end
-        local target = ptr - grabOffset - gui.AbsolutePosition
-        holder.AnchorPoint = Vector2.new(0, 0)
-        holder.Position = UDim2.fromOffset(math.clamp(target.X, 4, math.max(gui.AbsoluteSize.X - self._reopenSize - 4, 4)), math.clamp(target.Y, 4, math.max(gui.AbsoluteSize.Y - self._reopenSize - 4, 4)))
+        local half = self._reopenSize * 0.5
+        local target = ptr - grabOffset
+        holder.Position = UDim2.fromOffset(math.clamp(target.X, half + 4, math.max(gui.AbsoluteSize.X - half - 4, half + 4)), math.clamp(target.Y, half + 4, math.max(gui.AbsoluteSize.Y - half - 4, half + 4)))
     end))
     table.insert(self._connections, UserInputService.InputEnded:Connect(function(input)
         if pressing and isPointerPress(input) then
@@ -3722,13 +3733,12 @@ function Window:_createReopenButton(options)
                 playSound("Open")
                 self:Toggle(true)
             else
-                local edgeMargin = isTouch and 14 or 18
-                local cx = holder.AbsolutePosition.X + self._reopenSize * 0.5 - gui.AbsolutePosition.X
-                local cy = holder.AbsolutePosition.Y - gui.AbsolutePosition.Y
-                if cx < gui.AbsoluteSize.X * 0.22 then
-                    tween(holder, {Position = UDim2.fromOffset(edgeMargin, cy)}, 0.3, Enum.EasingStyle.Exponential)
-                elseif cx > gui.AbsoluteSize.X * 0.78 then
-                    tween(holder, {Position = UDim2.fromOffset(gui.AbsoluteSize.X - self._reopenSize - edgeMargin, cy)}, 0.3, Enum.EasingStyle.Exponential)
+                local half = self._reopenSize * 0.5
+                local c = holder.AbsolutePosition + holder.AbsoluteSize * 0.5 - gui.AbsolutePosition
+                if c.X < gui.AbsoluteSize.X * 0.22 then
+                    tween(holder, {Position = UDim2.fromOffset(edgeMargin + half, c.Y)}, 0.3, Enum.EasingStyle.Exponential)
+                elseif c.X > gui.AbsoluteSize.X * 0.78 then
+                    tween(holder, {Position = UDim2.fromOffset(gui.AbsoluteSize.X - edgeMargin - half, c.Y)}, 0.3, Enum.EasingStyle.Exponential)
                 end
             end
         end
