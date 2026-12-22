@@ -78,6 +78,9 @@ local function registerElement(tab, options, api, frame, elementType, callbackKe
     end
     if frame then
         attachElementMethods(api, frame, options)
+        if window then
+            table.insert(window._searchIndex, {Tab = tab, Frame = frame})
+        end
         if window and options.Tooltip then
             window:_bindTooltip(frame, options.Tooltip)
         end
@@ -3565,6 +3568,7 @@ end
 function Tab:InterfaceSettings()
     local window = self.Window
     self:Section("Appearance")
+    local accentPicker
     self:Dropdown({
         Name = "Theme",
         Options = THEME_NAMES,
@@ -3573,7 +3577,27 @@ function Tab:InterfaceSettings()
         Callback = function(themeName)
             if themeName then
                 Library:SetTheme(themeName)
+                if not Library.CustomAccent then
+                    accentPicker:Set(Theme.Accent, true)
+                end
             end
+        end
+    })
+    accentPicker = self:ColorPicker({
+        Name = "Accent color",
+        Default = Theme.Accent,
+        Flag = "CloudyAccent",
+        Callback = function(color)
+            window:_queueAccent(color)
+        end
+    })
+    self:Button({
+        Name = "Reset accent color",
+        Icon = "rotate-ccw",
+        Callback = function()
+            window._pendingAccent = nil
+            Library:ResetAccent()
+            accentPicker:Set(Theme.Accent, true)
         end
     })
     self:Slider({
@@ -3828,6 +3852,46 @@ local function applyPalette(palette)
     end
 end
 
+local function uniqueColor(color, key, palette)
+    local taken = {ffffff = true, ["000000"] = true}
+    for _, other in pairs(THEMES) do
+        for _, value in pairs(other) do
+            taken[value:ToHex()] = true
+        end
+    end
+    for _, source in ipairs({Theme, palette}) do
+        for name, value in pairs(source) do
+            if name ~= key and typeof(value) == "Color3" then
+                taken[value:ToHex()] = true
+            end
+        end
+    end
+    local red = math.floor(color.R * 255 + 0.5)
+    local green = math.floor(color.G * 255 + 0.5)
+    local blue = math.floor(color.B * 255 + 0.5)
+    while taken[Color3.fromRGB(red, green, blue):ToHex()] do
+        blue = (blue + 1) % 256
+    end
+    return Color3.fromRGB(red, green, blue)
+end
+
+local function accentPalette(color)
+    local palette = table.clone(THEMES[Library.ThemeName])
+    local hue, saturation, brightness = Color3.toHSV(color)
+    local textBrightness = Library.ThemeName == "Frost" and brightness * 0.6 or math.max(brightness, 0.85)
+    local isLight = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 > 0.6
+    local derived = {
+        Accent = color,
+        AccentSoft = color:Lerp(Color3.new(1, 1, 1), 0.3),
+        AccentText = Color3.fromHSV(hue, saturation * 0.8, textBrightness),
+        OnAccent = isLight and rgb(16, 17, 20) or rgb(251, 252, 253)
+    }
+    for key, value in pairs(derived) do
+        palette[key] = uniqueColor(value, key, palette)
+    end
+    return palette
+end
+
 function Library:SetTheme(themeName)
     local palette = THEMES[themeName]
     if not palette then
@@ -3835,7 +3899,12 @@ function Library:SetTheme(themeName)
         return
     end
     Library.ThemeName = themeName
-    applyPalette(palette)
+    applyPalette(Library.CustomAccent and accentPalette(Library.CustomAccent) or palette)
+end
+
+function Library:ResetAccent()
+    Library.CustomAccent = nil
+    applyPalette(THEMES[Library.ThemeName])
 end
 
 function Library:SetAccent(color)
@@ -3843,12 +3912,14 @@ function Library:SetAccent(color)
         warn("[CloudyHub] SetAccent expects a Color3")
         return
     end
-    local hue, saturation, brightness = Color3.toHSV(color)
-    local palette = table.clone(THEMES[Library.ThemeName])
-    palette.Accent = color
-    palette.AccentText = Color3.fromHSV(hue, saturation * 0.8, Library.ThemeName == "Frost" and brightness * 0.6 or math.max(brightness, 0.85))
-    palette.AccentSoft = color:Lerp(Color3.new(1, 1, 1), 0.35)
-    applyPalette(palette)
+    for _, palette in pairs(THEMES) do
+        if palette.Accent:ToHex() == color:ToHex() then
+            Library:ResetAccent()
+            return
+        end
+    end
+    Library.CustomAccent = color
+    applyPalette(accentPalette(color))
 end
 
 local NOTIFICATION_ICONS = {
@@ -3967,6 +4038,7 @@ Library.Window = function(_, options)
         _frameSteps = {},
         _stateGeneration = 0,
         _toastGroups = {},
+        _searchIndex = {},
         _unread = 0,
         _destroyed = false
     }, Window)
@@ -4145,8 +4217,8 @@ Library.Window = function(_, options)
     })
     local tabList = create("ScrollingFrame", {
         Name = "Tabs",
-        Position = UDim2.fromOffset(0, 84),
-        Size = UDim2.new(1, 0, 1, -122),
+        Position = UDim2.fromOffset(0, 118),
+        Size = UDim2.new(1, 0, 1, -156),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ScrollBarThickness = 0,
@@ -4155,6 +4227,7 @@ Library.Window = function(_, options)
         Parent = sidebar
     })
     window.TabList = tabList
+    window:_createSearch(sidebar)
     if isTouch then
         tabList:SetAttribute("NoDrag", true)
     end
@@ -4585,6 +4658,9 @@ Library.Window = function(_, options)
     if options.CloudCursor == true then
         window:SetCloudCursor(true)
     end
+    if options.SettingsTab ~= false then
+        window:_buildSettings()
+    end
     window:_syncLoops()
     return window, false
 end
@@ -4952,7 +5028,7 @@ function Window:_addTaskbarTab(tab, icon)
         BackgroundTransparency = 0,
         Text = "",
         AutoButtonColor = false,
-        LayoutOrder = 10 + rawlen(self.Tabs),
+        LayoutOrder = tab.Builtin and 90 or 10 + rawlen(self.Tabs),
         Parent = self._taskbarRow
     })
     addCorner(button, UDim.new(1, 0))
@@ -7145,6 +7221,7 @@ function Window:_buildHome(options)
         "Executor",
         "Game",
         "Region",
+        "Server",
         "Time"
     }
     local enabledStats = {}
@@ -7163,7 +7240,8 @@ function Window:_buildHome(options)
     local pingValue = addStat("Ping", "wifi", "Ping")
     local executorValue = addStat("Executor", "terminal", "Executor")
     local gameValue = addStat("Game", "gamepad-2", "Game")
-    local regionValue = addStat("Region", "globe", "Server region")
+    local regionValue = addStat("Region", "globe", "Our Region")
+    local serverValue = addStat("Server", "server", "Server Region")
     local timeValue = addStat("Time", "clock", "Time of day")
     local playersValue = addStat("Players", "users", "Players")
     local uptimeValue = addStat("Uptime", "timer", "Session")
@@ -7181,6 +7259,14 @@ function Window:_buildHome(options)
         fetchServerRegion(function(region)
             regionValue.Text = region
         end)
+    end
+    if serverValue then
+        local function showServerRegion()
+            local region = options.ServerRegion or workspace:GetAttribute("ServerRegion")
+            serverValue.Text = type(region) == "string" and region ~= "" and region or "Unavailable"
+        end
+        showServerRegion()
+        table.insert(self._connections, workspace:GetAttributeChangedSignal("ServerRegion"):Connect(showServerRegion))
     end
     local frameCount = 0
     local startClock = os.clock()
@@ -7605,7 +7691,7 @@ local function clearRegion(canvas, canvasWidth, canvasHeight, region)
     end
 end
 
-local function decodeGif(data, shouldStop)
+local function decodeGif(data, shouldStop, onProgress)
     if string.sub(data, 1, 3) ~= "GIF" then
         return nil, "not a gif file"
     end
@@ -7641,7 +7727,11 @@ local function decodeGif(data, shouldStop)
         if os.clock() - lastYield > 0.01 then
             task.wait()
             lastYield = os.clock()
-            return shouldStop()
+            if shouldStop() then
+                return true
+            end
+            onProgress(math.max((position - 1) / length, rawlen(frames) / GIF_MAX_FRAMES), rawlen(frames))
+            return false
         end
         return false
     end
@@ -7864,7 +7954,11 @@ function Window:_playGif(body, token)
     local function stale()
         return token ~= self._bgToken or self._destroyed
     end
-    local decodedOk, decoded, failure = pcall(decodeGif, body, stale)
+    self:_setBgProgress("Decoding GIF 0%", 0)
+    local decodedOk, decoded, failure = pcall(decodeGif, body, stale, function(fraction, frameCount)
+        fraction = math.min(fraction, 1)
+        self:_setBgProgress(string.format("Decoding GIF %d%%  (%d frames)", math.floor(fraction * 100), frameCount), fraction)
+    end)
     if stale() then
         return false, "cancelled"
     end
@@ -7922,8 +8016,10 @@ function Window:SetBackgroundImage(source, onDone)
     self._bgToken = (self._bgToken or 0) + 1
     local token = self._bgToken
     self:_clearBackgroundImage()
+    self:_setBgProgress(nil)
     local function finish(success, message)
         if token == self._bgToken and not self._destroyed then
+            self:_setBgProgress(nil)
             safeCall(onDone, success, message)
         end
     end
@@ -7943,6 +8039,7 @@ function Window:SetBackgroundImage(source, onDone)
         return
     end
     task.spawn(function()
+        self:_setBgProgress("Downloading file...")
         local body, failure = downloadBytes(source)
         if token ~= self._bgToken or self._destroyed then
             return
@@ -7964,6 +8061,296 @@ function Window:SetBackgroundImage(source, onDone)
             finish(false, "webp is not supported, use png, jpg or gif")
         else
             finish(false, "the link is not a supported image")
+        end
+    end)
+end
+
+function Window:_setBgProgress(text, fraction)
+    local pill = self._bgProgress
+    if not text then
+        if pill then
+            pill.Frame.Visible = false
+        end
+        return
+    end
+    if not pill then
+        local frame = create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 1),
+            Position = UDim2.new(0.5, 88, 1, -14),
+            Size = UDim2.fromOffset(250, 46),
+            BackgroundColor3 = Theme.Card,
+            BackgroundTransparency = 0.06,
+            BorderSizePixel = 0,
+            ZIndex = 58,
+            Parent = self.Body
+        })
+        addCorner(frame, UDim.new(0, 12))
+        addStroke(frame, Theme.Stroke)
+        local label = createLabel({
+            Position = UDim2.fromOffset(12, 8),
+            Size = UDim2.new(1, -24, 0, 16),
+            TextSize = 12,
+            ZIndex = 59,
+            Parent = frame
+        })
+        local track = create("Frame", {
+            Position = UDim2.new(0, 12, 1, -15),
+            Size = UDim2.new(1, -24, 0, 5),
+            BackgroundColor3 = Theme.Track,
+            BorderSizePixel = 0,
+            ClipsDescendants = true,
+            ZIndex = 59,
+            Parent = frame
+        })
+        addCorner(track, UDim.new(1, 0))
+        local fill = create("Frame", {
+            Size = UDim2.fromScale(0, 1),
+            BackgroundColor3 = Theme.Accent,
+            BorderSizePixel = 0,
+            ZIndex = 60,
+            Parent = track
+        })
+        addCorner(fill, UDim.new(1, 0))
+        pill = {Frame = frame, Label = label, Fill = fill, Waiting = false}
+        self._bgProgress = pill
+        self:_listen("Render", function()
+            if pill.Frame.Visible and pill.Waiting then
+                pill.Fill.Position = UDim2.fromScale(os.clock() * 0.9 % 1.4 - 0.4, 0)
+            end
+        end)
+    end
+    pill.Frame.Visible = true
+    pill.Label.Text = text
+    pill.Waiting = fraction == nil
+    if fraction then
+        pill.Fill.Position = UDim2.fromScale(0, 0)
+        pill.Fill.Size = UDim2.fromScale(fraction, 1)
+    else
+        pill.Fill.Size = UDim2.fromScale(0.4, 1)
+    end
+end
+
+function Window:_queueAccent(color)
+    local waiting = self._pendingAccent ~= nil
+    self._pendingAccent = color
+    if waiting then
+        return
+    end
+    task.delay(0.1, function()
+        local latest = self._pendingAccent
+        self._pendingAccent = nil
+        if latest and not self._destroyed then
+            Library:SetAccent(latest)
+        end
+    end)
+end
+
+function Window:_buildSettings()
+    local tab = self:Tab({
+        Name = "Settings",
+        Desc = "Theme, background and sound",
+        Icon = "settings",
+        Builtin = true
+    })
+    tab:InterfaceSettings()
+    self.SettingsTab = tab
+    return tab
+end
+
+function Window:_searchElements(query)
+    local found = {}
+    query = string.lower(query)
+    if query == "" then
+        return found
+    end
+    for _, entry in ipairs(self._searchIndex) do
+        local frame = entry.Frame
+        local title = frame.Parent and frame.Visible and frame:FindFirstChild("Title", true)
+        if title then
+            local description = frame:FindFirstChild("Desc", true)
+            local haystack = string.lower(title.Text .. " " .. (description and description.Text or ""))
+            if string.find(haystack, query, 1, true) then
+                table.insert(found, {Tab = entry.Tab, Frame = frame, Title = title.Text})
+            end
+        end
+    end
+    return found
+end
+
+function Window:_flashElement(frame)
+    local stroke = frame:FindFirstChildOfClass("UIStroke")
+    self._flashing = self._flashing or {}
+    if not stroke or self._flashing[stroke] then
+        return
+    end
+    self._flashing[stroke] = true
+    local color, thickness, transparency = stroke.Color, stroke.Thickness, stroke.Transparency
+    tween(stroke, {Color = Theme.Accent, Thickness = 3, Transparency = 0}, 0.2)
+    task.delay(1.4, function()
+        tween(stroke, {Color = color, Thickness = thickness, Transparency = transparency}, 0.4)
+        self._flashing[stroke] = nil
+    end)
+end
+
+function Window:_jumpTo(entry)
+    local tab, frame = entry.Tab, entry.Frame
+    self:SelectTab(tab)
+    task.delay(0.36, function()
+        if self._destroyed or not frame.Parent then
+            return
+        end
+        local scroller = tab.List
+        local offset = (frame.AbsolutePosition.Y - scroller.AbsolutePosition.Y) / self.Scale.Scale + scroller.CanvasPosition.Y
+        tween(scroller, {CanvasPosition = Vector2.new(0, math.max(offset - 8, 0))}, 0.3)
+        self:_flashElement(frame)
+    end)
+end
+
+function Window:_createSearch(sidebar)
+    local field = create("Frame", {
+        Position = UDim2.fromOffset(14, 80),
+        Size = UDim2.new(1, -28, 0, 30),
+        BackgroundColor3 = Theme.Surface,
+        BackgroundTransparency = 0.2,
+        BorderSizePixel = 0,
+        Parent = sidebar
+    })
+    addCorner(field, UDim.new(0, CHIP_RADIUS))
+    local fieldStroke = addStroke(field)
+    createIcon(field, "search", Theme.Muted, UDim2.new(0, 8, 0.5, 0))
+    local box = create("TextBox", {
+        Position = UDim2.fromOffset(30, 0),
+        Size = UDim2.new(1, -36, 1, 0),
+        BackgroundTransparency = 1,
+        Text = "",
+        PlaceholderText = "Search",
+        PlaceholderColor3 = Theme.Muted,
+        TextColor3 = Theme.Text,
+        TextSize = 13,
+        FontFace = Fonts.Regular,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ClearTextOnFocus = false,
+        ClipsDescendants = true,
+        Parent = field
+    })
+    local panel = create("TextButton", {
+        Position = UDim2.fromOffset(8, 116),
+        Size = UDim2.new(1, -16, 0, 46),
+        BackgroundColor3 = Theme.Card,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        Visible = false,
+        ZIndex = 20,
+        Parent = sidebar
+    })
+    addCorner(panel, UDim.new(0, CHIP_RADIUS))
+    addStroke(panel, Theme.StrokeHover)
+    local results = create("ScrollingFrame", {
+        Position = UDim2.fromOffset(4, 4),
+        Size = UDim2.new(1, -8, 1, -8),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 2,
+        ScrollBarImageColor3 = Theme.Accent,
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        CanvasSize = UDim2.new(),
+        ZIndex = 21,
+        Parent = panel
+    })
+    create("UIListLayout", {
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 2),
+        Parent = results
+    })
+    local matches = {}
+    local function choose(entry)
+        box.Text = ""
+        playSound("Click")
+        self:_jumpTo(entry)
+    end
+    local function refresh()
+        for _, child in ipairs(results:GetChildren()) do
+            if child:IsA("GuiObject") then
+                child:Destroy()
+            end
+        end
+        matches = self:_searchElements(box.Text)
+        panel.Visible = box.Text ~= ""
+        results.CanvasPosition = Vector2.zero
+        local count = rawlen(matches)
+        panel.Size = UDim2.new(1, -16, 0, math.clamp(count, 1, 5) * 40 + 8)
+        if count == 0 then
+            createLabel({
+                Size = UDim2.new(1, 0, 0, 38),
+                Text = "No results",
+                TextSize = 12,
+                TextColor3 = Theme.Muted,
+                TextXAlignment = Enum.TextXAlignment.Center,
+                ZIndex = 22,
+                Parent = results
+            })
+        end
+        for index, entry in ipairs(matches) do
+            local row = create("TextButton", {
+                Size = UDim2.new(1, 0, 0, 38),
+                BackgroundColor3 = Theme.Surface,
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                Text = "",
+                AutoButtonColor = false,
+                LayoutOrder = index,
+                ZIndex = 22,
+                Parent = results
+            })
+            addCorner(row, UDim.new(0, 8))
+            createLabel({
+                Position = UDim2.fromOffset(8, 4),
+                Size = UDim2.new(1, -14, 0, 16),
+                Text = entry.Title,
+                TextSize = 13,
+                ZIndex = 23,
+                Parent = row
+            })
+            createLabel({
+                Position = UDim2.fromOffset(8, 21),
+                Size = UDim2.new(1, -14, 0, 13),
+                Text = entry.Tab.Name,
+                TextSize = 11,
+                TextColor3 = Theme.Muted,
+                ZIndex = 23,
+                Parent = row
+            })
+            row.MouseEnter:Connect(function()
+                row.BackgroundTransparency = 0
+            end)
+            row.MouseLeave:Connect(function()
+                row.BackgroundTransparency = 1
+            end)
+            row.MouseButton1Click:Connect(function()
+                choose(entry)
+            end)
+        end
+    end
+    box:GetPropertyChangedSignal("Text"):Connect(refresh)
+    box.Focused:Connect(function()
+        tween(fieldStroke, {Color = Theme.Accent}, 0.15)
+    end)
+    box.FocusLost:Connect(function(enterPressed, cause)
+        tween(fieldStroke, {Color = Theme.Stroke}, 0.2)
+        if enterPressed and matches[1] then
+            choose(matches[1])
+        elseif cause and cause.KeyCode == Enum.KeyCode.Escape then
+            box.Text = ""
+        end
+    end)
+    self:_listen("Began", function(input)
+        if not panel.Visible or not isPointerPress(input) then
+            return
+        end
+        local pointer = getPointerPosition()
+        if not isPointInside(pointer, panel) and not isPointInside(pointer, field) then
+            box.Text = ""
         end
     end)
 end
@@ -8061,9 +8448,12 @@ function Window:Tab(options, icon)
     if icon ~= nil and options.Icon == nil then
         options.Icon = icon
     end
-    local section = self:_resolveSection(options.Section)
+    local builtin = options.Builtin == true
+    local section = not builtin and self:_resolveSection(options.Section) or nil
     local sidebarOrder
-    if section then
+    if builtin then
+        sidebarOrder = 100000
+    elseif section then
         section.Count += 1
         sidebarOrder = section.Order + section.Count
     else
@@ -8073,6 +8463,7 @@ function Window:Tab(options, icon)
     local tab = setmetatable({
         Name = options.Name or "Tab",
         SidebarSection = section,
+        Builtin = builtin,
         Window = self,
         _order = 0
     }, Tab)
@@ -8219,12 +8610,15 @@ function Window:Tab(options, icon)
     end
     self:_addTaskbarTab(tab, options.Icon)
     table.insert(self.Tabs, tab)
-    if rawlen(self.Tabs) == 1 then
-        task.defer(function()
-            if not self.CurrentTab then
-                self:SelectTab(tab)
-            end
-        end)
+    if not builtin then
+        self._userTabs = (self._userTabs or 0) + 1
+        if self._userTabs == 1 then
+            task.defer(function()
+                if not self.CurrentTab then
+                    self:SelectTab(tab)
+                end
+            end)
+        end
     end
     return tab
 end
