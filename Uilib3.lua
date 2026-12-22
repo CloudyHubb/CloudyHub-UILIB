@@ -485,8 +485,8 @@ function Library:SetEffects(enabled)
     end
 end
 
-local function loopTween(instance, properties, duration)
-    local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local function loopTween(instance, properties, duration, oneWay)
+    local tweenInfo = TweenInfo.new(duration, oneWay and Enum.EasingStyle.Linear or Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, not oneWay)
     local activeTween = TweenService:Create(instance, tweenInfo, properties)
     table.insert(loopEntries, {
         Tween = activeTween,
@@ -5045,6 +5045,56 @@ function Window:_guard()
     end
 end
 
+function Window:_beam(position, delayTime)
+    if not effectsEnabled then
+        return
+    end
+    task.delay(delayTime, function()
+        if self._destroyed then
+            return
+        end
+        local width = self.Root.Size.X.Offset * (self._fitScale or 1) * 1.15
+        local beam = create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = position,
+            Size = UDim2.fromOffset(40, 2),
+            BackgroundColor3 = Theme.Edge,
+            BorderSizePixel = 0,
+            ZIndex = 45,
+            Parent = self.Gui
+        })
+        local glow = create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.new(1, 0, 0, 16),
+            BackgroundColor3 = Theme.Glow,
+            BackgroundTransparency = 0.45,
+            BorderSizePixel = 0,
+            ZIndex = 44,
+            Parent = beam
+        })
+        for _, target in ipairs({beam, glow}) do
+            addCorner(target, UDim.new(1, 0))
+            create("UIGradient", {
+                Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 1),
+                    NumberSequenceKeypoint.new(0.5, 0),
+                    NumberSequenceKeypoint.new(1, 1)
+                }),
+                Parent = target
+            })
+        end
+        tween(beam, {Size = UDim2.fromOffset(width, 2)}, 0.22, Enum.EasingStyle.Quint)
+        task.delay(0.2, function()
+            tween(beam, {Size = UDim2.fromOffset(12, 1), BackgroundTransparency = 1}, 0.3, Enum.EasingStyle.Quint)
+            tween(glow, {BackgroundTransparency = 1}, 0.25)
+        end)
+        task.delay(0.55, function()
+            beam:Destroy()
+        end)
+    end)
+end
+
 function Window:_animateWindowIn(origin)
     local root, shell = self.Root, self.Shell
     local current = self:_guard()
@@ -5073,6 +5123,7 @@ function Window:_animateWindowIn(origin)
     self._grip.Visible = false
     root.Position = origin or self._basePosition
     root.Visible = true
+    self:_beam(self._basePosition, origin and 0.22 or 0.06)
     tween(shell, {GroupTransparency = 0}, 0.14)
     tween(self.BodyStroke, {Transparency = 0}, 0.14)
     tween(root, {Position = self._basePosition}, 0.28, Enum.EasingStyle.Quint)
@@ -5093,6 +5144,7 @@ function Window:_animateWindowOut(target)
     local root, shell = self.Root, self.Shell
     local current = self:_guard()
     self._grip.Visible = false
+    self:_beam(self._basePosition, 0.2)
     tween(self.Shadow, {ImageTransparency = 1}, 0.18)
     tween(shell, {Size = UDim2.new(1, 0, 0, SHUTTER_LINE)}, 0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut)
     task.delay(0.28, function()
@@ -5603,8 +5655,8 @@ function Window:_createReopenButton(options)
     local radius = shape == "Circle" and UDim.new(1, 0) or UDim.new(0, 18)
     local holder = create("Frame", {
         Name = "ReopenButton",
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 16, 0.5, 0),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0, 45, 0.5, 0),
         Size = UDim2.fromOffset(58, 58),
         BackgroundTransparency = 1,
         Visible = false,
@@ -5615,20 +5667,41 @@ function Window:_createReopenButton(options)
         Scale = 0.01,
         Parent = holder
     })
-    createShadow(holder, 18, 0.5)
-    local ring = create("Frame", {
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        ZIndex = 40,
-        Parent = holder
-    })
-    addCorner(ring, radius)
-    local ringStroke = addStroke(ring, Theme.Accent, 0.3, 2)
-    local ringScale = create("UIScale", {
-        Parent = ring
-    })
-    loopTween(ringScale, {Scale = 1.28}, 1.2)
-    loopTween(ringStroke, {Transparency = 1}, 1.2)
+    for layer, transparency in ipairs({0.86, 0.9, 0.93, 0.955, 0.975}) do
+        local shade = create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(0.5, 0, 0.5, 3),
+            Size = UDim2.new(1, layer * 4, 1, layer * 4),
+            BackgroundColor3 = Theme.Shadow,
+            BackgroundTransparency = transparency,
+            BorderSizePixel = 0,
+            ZIndex = 39,
+            Parent = holder
+        })
+        addCorner(shade, shape == "Circle" and UDim.new(1, 0) or UDim.new(0, 18 + layer * 2))
+    end
+    for index = 1, 2 do
+        local ring = create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            ZIndex = 40,
+            Parent = holder
+        })
+        addCorner(ring, radius)
+        local ringStroke = addStroke(ring, Theme.Accent, 1, 1.5)
+        local ringScale = create("UIScale", {
+            Parent = ring
+        })
+        task.delay((index - 1) * 1.1, function()
+            if ring.Parent then
+                ringStroke.Transparency = 0.3
+                loopTween(ringScale, {Scale = 1.6}, 2.2, true)
+                loopTween(ringStroke, {Transparency = 1}, 2.2, true)
+            end
+        end)
+    end
     local button = create("TextButton", {
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Color3.new(1, 1, 1),
@@ -5639,7 +5712,26 @@ function Window:_createReopenButton(options)
     })
     addCorner(button, radius)
     addGradient(button, Theme.Card, Theme.SkyMiddle, 90)
-    addStroke(button, Theme.StrokeHover, 0, 2)
+    local rimStroke = addStroke(button, Color3.new(1, 1, 1), 0, 2)
+    local rimGradient = create("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Theme.Accent),
+            ColorSequenceKeypoint.new(0.5, Theme.Edge),
+            ColorSequenceKeypoint.new(1, Theme.Accent)
+        }),
+        Parent = rimStroke
+    })
+    loopTween(rimGradient, {Rotation = 360}, 3, true)
+    button.MouseEnter:Connect(function()
+        if self.State == "Hidden" then
+            tween(holderScale, {Scale = 1.08}, 0.18)
+        end
+    end)
+    button.MouseLeave:Connect(function()
+        if self.State == "Hidden" then
+            tween(holderScale, {Scale = 1}, 0.22)
+        end
+    end)
     local logo = create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
@@ -5657,7 +5749,7 @@ function Window:_createReopenButton(options)
         if isPointerPress(input) then
             pressing, moved = true, false
             pressOrigin = getPointerPosition()
-            grabOffset = pressOrigin - holder.AbsolutePosition
+            grabOffset = pressOrigin - (holder.AbsolutePosition + holder.AbsoluteSize / 2)
             tween(holderScale, {Scale = 0.92}, 0.08)
         end
     end)
@@ -5673,8 +5765,7 @@ function Window:_createReopenButton(options)
             return
         end
         local target = pointer - grabOffset - gui.AbsolutePosition
-        holder.AnchorPoint = Vector2.new(0, 0)
-        holder.Position = UDim2.fromOffset(math.clamp(target.X, 0, math.max(gui.AbsoluteSize.X - 58, 0)), math.clamp(target.Y, 0, math.max(gui.AbsoluteSize.Y - 58, 0)))
+        holder.Position = UDim2.fromOffset(math.clamp(target.X, 29, math.max(gui.AbsoluteSize.X - 29, 29)), math.clamp(target.Y, 29, math.max(gui.AbsoluteSize.Y - 29, 29)))
     end))
     table.insert(self._connections, UserInputService.InputEnded:Connect(function(input)
         if pressing and isPointerPress(input) then
@@ -5703,7 +5794,6 @@ function Window:_updateReopenButton()
             if self._reopenToken == token and not self._destroyed then
                 holder.Visible = true
                 tween(self._reopenScale, {Scale = 1}, 0.32, Enum.EasingStyle.Quint)
-                burstSparks(holder, Theme.Accent)
             end
         end)
     else
@@ -8599,14 +8689,12 @@ function Window:Notify(options)
     local slider = create("Frame", {
         Position = UDim2.fromOffset(320, 0),
         Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
         Parent = slot
     })
     local toastShadow = createShadow(slider, 20, 1)
     local card = create("CanvasGroup", {
         Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundColor3 = Theme.Card,
         BackgroundTransparency = 0.1,
         BorderSizePixel = 0,
@@ -8615,6 +8703,28 @@ function Window:Notify(options)
     })
     addCorner(card, UDim.new(0, 16))
     local cardStroke = addStroke(card, Theme.Stroke)
+    create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0),
+            NumberSequenceKeypoint.new(0.5, 0.65),
+            NumberSequenceKeypoint.new(1, 0.1)
+        }),
+        Rotation = 60,
+        Parent = cardStroke
+    })
+    local wash = create("Frame", {
+        Size = UDim2.new(0, 120, 1, 0),
+        BackgroundColor3 = accentColor,
+        BorderSizePixel = 0,
+        Parent = card
+    })
+    create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.84),
+            NumberSequenceKeypoint.new(1, 1)
+        }),
+        Parent = wash
+    })
     local shimmer = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(-0.2, 0, 0.5, 0),
@@ -8730,26 +8840,31 @@ function Window:Notify(options)
         Parent = progressTrack
     })
     addCorner(progressFill, UDim.new(1, 0))
-    task.defer(function()
-        if slot.Parent then
-            tween(slot, {
-                Size = UDim2.new(1, 0, 0, card.AbsoluteSize.Y)
-            }, 0.3, Enum.EasingStyle.Quint)
-        end
-    end)
+    local progressHead = create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(1, 0.5),
+        Size = UDim2.fromOffset(8, 8),
+        BackgroundColor3 = accentColor,
+        BorderSizePixel = 0,
+        Parent = progressFill
+    })
+    addCorner(progressHead, UDim.new(1, 0))
+    addStroke(progressHead, accentColor, 0.65, 3)
     tween(slider, {Position = UDim2.fromOffset(0, 0)}, 0.5, Enum.EasingStyle.Quint)
     tween(card, {GroupTransparency = 0}, 0.3)
     tween(toastShadow, {ImageTransparency = 0.65}, 0.4)
     local dismissed = false
-    local settled = false
-    task.delay(0.4, function()
-        settled = true
-    end)
-    card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-        if settled and not dismissed and slot.Parent then
-            slot.Size = UDim2.new(1, 0, 0, card.AbsoluteSize.Y)
+    local function fitHeight()
+        local height = contentFrame.AbsoluteSize.Y
+        if dismissed or height <= 0 or not slot.Parent then
+            return
         end
-    end)
+        card.Size = UDim2.new(1, 0, 0, height)
+        slider.Size = UDim2.new(1, 0, 0, height)
+        tween(slot, {Size = UDim2.new(1, 0, 0, height)}, 0.25, Enum.EasingStyle.Quint)
+    end
+    contentFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHeight)
+    task.defer(fitHeight)
     local hovering = false
     local remaining = duration
     local progressTween
