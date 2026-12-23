@@ -1324,6 +1324,29 @@ local function isPointerMove(input)
     return input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch
 end
 
+local function bindPressable(button, hoverScale, pressScale)
+    local scale = create("UIScale", {Parent = button})
+    local hovering = false
+    button.MouseEnter:Connect(function()
+        hovering = true
+        spring(scale, "Scale", hoverScale, 26, 0.55)
+    end)
+    button.MouseLeave:Connect(function()
+        hovering = false
+        spring(scale, "Scale", 1, 22, 0.7)
+    end)
+    button.InputBegan:Connect(function(input)
+        if isPointerPress(input) then
+            spring(scale, "Scale", pressScale, 34, 0.7)
+        end
+    end)
+    button.InputEnded:Connect(function(input)
+        if isPointerPress(input) then
+            spring(scale, "Scale", hovering and hoverScale or 1, 24, 0.45)
+        end
+    end)
+end
+
 local function createIcon(parent, icon, color, position)
     local holder = create("Frame", {
         AnchorPoint = Vector2.new(0, 0.5),
@@ -3907,17 +3930,6 @@ function Tab:InterfaceSettings()
                 window:SetCloudCursor(enabled)
             end
         })
-        window._cursorColorDropdown = self:Dropdown({
-            Name = "Cursor color",
-            Options = {"Ice", "Violet", "Ruby", "Mint", "Silver", "Theme"},
-            Default = window.CursorStyle,
-            Flag = "CloudyCursorColor",
-            Callback = function(style)
-                if style then
-                    window:SetCursorStyle(style)
-                end
-            end
-        })
     end
     self:Section("Sound and controls")
     self:Toggle({
@@ -4426,6 +4438,47 @@ Library.Window = function(_, options)
         ZIndex = -1,
         Parent = body
     })
+    local aurora = create("Frame", {
+        Name = "Aurora",
+        Size = UDim2.new(1, 0, 0, 2),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 56,
+        Parent = body
+    })
+    local auroraGradient = create("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Theme.Accent),
+            ColorSequenceKeypoint.new(0.5, Theme.Glow),
+            ColorSequenceKeypoint.new(1, Theme.Accent)
+        }),
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.5, 0.05),
+            NumberSequenceKeypoint.new(1, 1)
+        }),
+        Offset = Vector2.new(-1, 0),
+        Parent = aurora
+    })
+    loopTween(auroraGradient, {Offset = Vector2.new(1, 0)}, 3.6, true)
+    for index = 1, 14 do
+        local x, y = math.random(), math.random()
+        local size = math.random(2, 4)
+        local mote = create("Frame", {
+            Position = UDim2.fromScale(x, y),
+            Size = UDim2.fromOffset(size, size),
+            BackgroundColor3 = Theme.StrokeHover,
+            BackgroundTransparency = 0.5,
+            BorderSizePixel = 0,
+            ZIndex = -1,
+            Parent = body
+        })
+        addCorner(mote, UDim.new(1, 0))
+        loopTween(mote, {
+            Position = UDim2.new(x, math.random(-28, 28), y, -math.random(20, 46)),
+            BackgroundTransparency = 0.95
+        }, 4 + index % 6)
+    end
     local sidebar = create("Frame", {
         Name = "Sidebar",
         Size = UDim2.new(0, 176, 1, 0),
@@ -4603,10 +4656,31 @@ Library.Window = function(_, options)
         ZIndex = 3,
         Parent = content
     })
+    local toolbar = create("Frame", {
+        Name = "Toolbar",
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -8, 0, 31),
+        Size = UDim2.fromOffset(222, 44),
+        BackgroundColor3 = Theme.Card,
+        BackgroundTransparency = 0.45,
+        BorderSizePixel = 0,
+        ZIndex = 4,
+        Parent = content
+    })
+    addCorner(toolbar, UDim.new(1, 0))
+    create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0),
+            NumberSequenceKeypoint.new(0.5, 0.7),
+            NumberSequenceKeypoint.new(1, 0.1)
+        }),
+        Rotation = 90,
+        Parent = addStroke(toolbar, Theme.Stroke)
+    })
     local function createHeaderButton(offsetX)
         local button = create("TextButton", {
-            AnchorPoint = Vector2.new(1, 0),
-            Position = UDim2.new(1, offsetX, 0, 14),
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(1, offsetX - 17, 0, 31),
             Size = UDim2.fromOffset(34, 34),
             BackgroundColor3 = Theme.Card,
             BackgroundTransparency = 0.35,
@@ -4617,6 +4691,7 @@ Library.Window = function(_, options)
         })
         addCorner(button, UDim.new(1, 0))
         local buttonStroke = addStroke(button, Theme.Stroke)
+        bindPressable(button, 1.1, 0.86)
         return button, buttonStroke
     end
     local closeButton, closeStroke = createHeaderButton(-14)
@@ -4672,7 +4747,12 @@ Library.Window = function(_, options)
     local _, settingsIcon = createIcon(settingsButton, "settings", Theme.Muted, UDim2.new(0.5, -8, 0.5, 0))
     settingsIcon.ZIndex = 6
     settingsIcon.Parent.ZIndex = 6
-    settingsButton.Visible = false
+    settingsButton.MouseEnter:Connect(function()
+        spring(settingsIcon, "Rotation", 90, 16, 0.6)
+    end)
+    settingsButton.MouseLeave:Connect(function()
+        spring(settingsIcon, "Rotation", 0, 16, 0.6)
+    end)
     settingsButton.MouseButton1Click:Connect(function()
         playSound("Click")
         window:ToggleSettings()
@@ -4699,20 +4779,16 @@ Library.Window = function(_, options)
         playSound("Click")
         window:SetCloudCursor(not window.CloudCursorEnabled)
     end)
-    cursorButton.MouseButton2Click:Connect(function()
-        playSound("Click")
-        window:NextCursorStyle()
-    end)
     window:_bindTooltip(cursorButton, function()
-        return (window.CloudCursorEnabled and "Custom cursor: on" or "Custom cursor: off") .. "  -  right-click to change colour"
+        return (window.CloudCursorEnabled and "Custom cursor: on" or "Custom cursor: off")
     end)
     if isTouch then
         cursorButton.Visible = false
     end
     local dockTrack = create("TextButton", {
         Name = "DockToggle",
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -136, 0, 31),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(1, -199, 0, 31),
         Size = UDim2.fromOffset(46, 26),
         BackgroundColor3 = Theme.Accent,
         Text = "",
@@ -4755,11 +4831,12 @@ Library.Window = function(_, options)
             local object = item[1]
             if object.Visible then
                 tween(object, {
-                    Position = UDim2.new(1, offset, 0, object == dockTrack and 31 or 14)
+                    Position = UDim2.new(1, offset - item[2] / 2, 0, 31)
                 }, instant and 0 or 0.3, Enum.EasingStyle.Quint)
                 offset -= item[2] + item[3]
             end
         end
+        tween(toolbar, {Size = UDim2.fromOffset(-offset - 2, 44)}, instant and 0 or 0.3, Enum.EasingStyle.Quint)
     end
     window._collapseUiSet = function(enabled, instant)
         local duration = instant and 0 or 0.25
@@ -4769,7 +4846,7 @@ Library.Window = function(_, options)
         }, duration, Enum.EasingStyle.Quint)
         tween(dockDot, {BackgroundColor3 = enabled and Theme.Accent or Theme.Muted}, duration)
         minimizeButton.Visible = enabled
-        settingsButton.Visible = not enabled and options.SettingsTab ~= false
+        settingsButton.Visible = options.SettingsTab ~= false
         layoutHeader(instant)
     end
     dockTrack.MouseButton1Click:Connect(function()
@@ -4853,9 +4930,10 @@ Library.Window = function(_, options)
     window:_updateBackdrop()
     window:_enableDrag()
     window:_enableClickEffects()
+    window:_enableSpotlight()
     window.MaxSize = options.MaxSize
     window.KeepOnScreen = options.KeepOnScreen ~= false
-    window:_enableResize(options.MinSize or Vector2.new(480, 360))
+    window:_enableResize(options.MinSize or Vector2.new(560, 360))
     local savingOptions = options.ConfigurationSaving
     if type(savingOptions) == "table" and savingOptions.Enabled ~= false then
         window.ConfigFolder = savingOptions.FolderName or DEFAULT_NAME
@@ -4942,7 +5020,7 @@ Library.Window = function(_, options)
     window._onCollapseEnabled = options.OnCollapseEnabled
     window._collapseUiSet(window.CollapseEnabled, true)
     window._onCloudCursor = options.OnCloudCursor
-    window.CursorStyle = options.CursorStyle or "Ice"
+    window.CursorStyle = "Frost"
     if options.CloudCursor == true then
         window:SetCloudCursor(true)
     end
@@ -5345,6 +5423,7 @@ function Window:_addTaskbarTab(tab, icon)
         Parent = self._taskbarRow
     })
     addCorner(button, UDim.new(1, 0))
+    bindPressable(button, 1, 0.86)
     self:_bindTooltip(button, tab.Name)
     local image
     if icon ~= nil then
@@ -5885,6 +5964,24 @@ function Window:_showLoader(options)
         Parent = iconHolder
     })
     applyIcon(iconImage, options.Icon or Assets.Logo)
+    local orbit = create("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromOffset(46, 46),
+        Size = UDim2.fromOffset(56, 56),
+        BackgroundTransparency = 1,
+        Parent = card
+    })
+    addCorner(orbit, UDim.new(1, 0))
+    local orbitStroke = addStroke(orbit, Theme.Accent, 0, 2)
+    local orbitGradient = create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0),
+            NumberSequenceKeypoint.new(0.6, 1),
+            NumberSequenceKeypoint.new(1, 1)
+        }),
+        Parent = orbitStroke
+    })
+    loopTween(orbitGradient, {Rotation = 360}, 1.1, true)
     task.delay(0.15, function()
         tween(iconImage, {
             Size = UDim2.fromScale(0.9, 0.9),
@@ -5976,6 +6073,7 @@ function Window:_showLoader(options)
             for _, child in ipairs(iconHolder:GetChildren()) do
                 tween(child, {ImageTransparency = 1}, 0.15)
             end
+            tween(orbitStroke, {Transparency = 1}, 0.15)
             tween(progressTrack, {BackgroundTransparency = 1}, 0.15)
             tween(progressFill, {BackgroundTransparency = 1}, 0.15)
             tween(shine, {BackgroundTransparency = 1}, 0.1)
@@ -6910,14 +7008,10 @@ function Window:SetScreenEffects(enabled)
     self:_updateBackdrop()
 end
 
-local CURSOR_STYLES = {"Ice", "Violet", "Ruby", "Mint", "Silver", "Theme"}
+local CURSOR_STYLES = {"Frost"}
 
 local CURSOR_COLORS = {
-    Ice = {rgb(150, 232, 255), rgb(36, 116, 255), rgb(255, 255, 255)},
-    Violet = {rgb(206, 170, 255), rgb(104, 52, 232), rgb(255, 255, 255)},
-    Ruby = {rgb(255, 140, 160), rgb(192, 16, 58), rgb(255, 255, 255)},
-    Mint = {rgb(170, 255, 220), rgb(0, 160, 122), rgb(255, 255, 255)},
-    Silver = {rgb(255, 255, 255), rgb(156, 162, 178), rgb(24, 26, 32)}
+    Frost = {rgb(248, 249, 252), rgb(150, 157, 172), rgb(32, 35, 43)}
 }
 
 local ARROW_POINTS = {{0, 0}, {0, 17}, {4, 13}, {7, 20}, {10, 19}, {7, 12}, {12, 12}}
@@ -7032,10 +7126,6 @@ function Window:SetCursorStyle(style)
         self:_destroyCursor()
         self._cursor = self:_buildCursor()
         self._cursor.Root.Visible = shown
-    end
-    local dropdown = self._cursorColorDropdown
-    if dropdown and dropdown:Get() ~= self.CursorStyle then
-        dropdown:Set(self.CursorStyle, true)
     end
 end
 
@@ -7238,6 +7328,15 @@ local function createSparkline(card, floorValue)
         TextXAlignment = Enum.TextXAlignment.Right,
         Parent = card
     })
+    local dot = create("Frame", {
+        Position = UDim2.new(1, -86, 0, 36),
+        Size = UDim2.fromOffset(6, 6),
+        BackgroundColor3 = Theme.Success,
+        BorderSizePixel = 0,
+        Parent = card
+    })
+    addCorner(dot, UDim.new(1, 0))
+    loopTween(dot, {BackgroundTransparency = 0.8}, 0.8)
     local count = 28
     local history, bars = {}, {}
     for index = 1, count do
@@ -8904,6 +9003,86 @@ function Window:_createSearch(sidebar)
     end)
 end
 
+function Window:_enableSpotlight()
+    if isTouch then
+        return
+    end
+    local clip = create("Frame", {
+        Name = "Spotlight",
+        BackgroundTransparency = 1,
+        ClipsDescendants = true,
+        Visible = false,
+        ZIndex = 54,
+        Parent = self.Body
+    })
+    addCorner(clip)
+    local glow = create("ImageLabel", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Size = UDim2.fromOffset(240, 240),
+        BackgroundTransparency = 1,
+        Image = Assets.Glow,
+        ImageColor3 = Theme.Accent,
+        ImageTransparency = 0.9,
+        Parent = clip
+    })
+    local edge = create("Frame", {
+        Name = "SpotlightEdge",
+        BackgroundTransparency = 1,
+        Visible = false,
+        ZIndex = 54,
+        Parent = self.Body
+    })
+    addCorner(edge)
+    local edgeGradient = create("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.3, 1),
+            NumberSequenceKeypoint.new(0.5, 0),
+            NumberSequenceKeypoint.new(0.7, 1),
+            NumberSequenceKeypoint.new(1, 1)
+        }),
+        Parent = addStroke(edge, Theme.Accent, 0, 1.5)
+    })
+    table.insert(self._frameSteps, function()
+        local tab = self.CurrentTab
+        local found
+        local pointer = getPointerPosition()
+        if effectsEnabled and self.Open and self._introDone and tab and not self._dialog
+            and not (self._settingsOpen and isPointInside(pointer, self._settingsPanel))
+            and isPointInside(pointer, tab.List) then
+            for _, child in ipairs(tab.List:GetChildren()) do
+                if child:IsA("GuiObject") and child.Visible and child.BackgroundTransparency < 1 and isPointInside(pointer, child) then
+                    found = child
+                    break
+                end
+            end
+        end
+        if not found then
+            clip.Visible = false
+            edge.Visible = false
+            return
+        end
+        local scale = math.max(self.Scale.Scale, 0.01)
+        local position, size = found.AbsolutePosition, found.AbsoluteSize
+        local top = math.max(position.Y, tab.List.AbsolutePosition.Y)
+        local bottom = math.min(position.Y + size.Y, tab.List.AbsolutePosition.Y + tab.List.AbsoluteSize.Y)
+        local corner = Vector2.new(position.X, top)
+        local offset = (corner - self.Body.AbsolutePosition) / scale
+        clip.Position = UDim2.fromOffset(offset.X, offset.Y)
+        clip.Size = UDim2.fromOffset(size.X / scale, math.max(bottom - top, 0) / scale)
+        local inside = (pointer - corner) / scale
+        glow.Position = UDim2.fromOffset(inside.X, inside.Y)
+        clip.Visible = true
+        local whole = top <= position.Y + 0.5 and bottom >= position.Y + size.Y - 0.5
+        edge.Visible = whole
+        if whole then
+            edge.Position = clip.Position
+            edge.Size = clip.Size
+            edgeGradient.Offset = Vector2.new((pointer.X - position.X) / math.max(size.X, 1) - 0.5, 0)
+        end
+    end)
+end
+
 local SectionClass = {}
 SectionClass.__index = SectionClass
 
@@ -9081,7 +9260,7 @@ function Window:Tab(options, icon)
         Parent = self.Content
     })
     tab._page = page
-    local reserve = 190
+    local reserve = 236
     tab._titleLabel = createLabel({
         Position = UDim2.fromOffset(24, 20),
         Size = UDim2.new(1, -reserve, 0, 24),
@@ -9113,6 +9292,22 @@ function Window:Tab(options, icon)
         })
         applyIcon(tab._headerIcon, options.Icon)
     end
+    tab._accentBar = create("Frame", {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.fromOffset(11, 32),
+        Size = UDim2.fromOffset(3, 0),
+        BackgroundColor3 = Theme.Accent,
+        BorderSizePixel = 0,
+        Parent = page
+    })
+    addCorner(tab._accentBar, UDim.new(1, 0))
+    local labelX = hasIcon and 42 or 14
+    button.MouseEnter:Connect(function()
+        spring(tab._label, "Position", UDim2.fromOffset(labelX + 4, 0), 24, 0.55)
+    end)
+    button.MouseLeave:Connect(function()
+        spring(tab._label, "Position", UDim2.fromOffset(labelX, 0), 20, 0.7)
+    end)
     local listTop = options.Desc and 70 or 58
     local scroller = create("ScrollingFrame", {
         Position = UDim2.fromOffset(0, listTop),
@@ -9550,6 +9745,8 @@ function Window:SelectTab(target)
     self._inPage = page
     slideIn(self._inLayer)
     self:_glideIcon(target)
+    target._accentBar.Size = UDim2.fromOffset(3, 0)
+    spring(target._accentBar, "Size", UDim2.fromOffset(3, 22), 18, 0.55)
     if self._introDone and self.Open then
         local order = 0
         for _, child in ipairs(target.List:GetChildren()) do
