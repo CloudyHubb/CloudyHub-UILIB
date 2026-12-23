@@ -167,10 +167,35 @@ local THEMES = {
         Warning = rgb(224, 156, 60),
         Success = rgb(90, 176, 128),
         Error = rgb(246, 70, 86)
+    },
+    Sakura = {
+        Background = rgb(253, 238, 244),
+        Card = rgb(255, 250, 252),
+        CardShade = rgb(252, 232, 241),
+        AccentSoft = rgb(255, 156, 190),
+        Surface = rgb(250, 224, 235),
+        Track = rgb(240, 200, 216),
+        Stroke = rgb(244, 208, 224),
+        StrokeHover = rgb(226, 130, 170),
+        Accent = rgb(224, 78, 134),
+        AccentText = rgb(182, 44, 100),
+        OnAccent = rgb(255, 248, 251),
+        Text = rgb(82, 34, 58),
+        Muted = rgb(146, 96, 120),
+        Glow = rgb(255, 178, 208),
+        Shadow = rgb(130, 54, 90),
+        SkyTop = rgb(252, 214, 230),
+        SkyMiddle = rgb(254, 234, 242),
+        SkyBottom = rgb(255, 246, 249),
+        Edge = rgb(255, 253, 254),
+        Knob = rgb(255, 251, 253),
+        Warning = rgb(204, 124, 40),
+        Success = rgb(54, 150, 110),
+        Error = rgb(208, 50, 80)
     }
 }
 
-local THEME_NAMES = {"Frost", "Onyx", "Crimson"}
+local THEME_NAMES = {"Frost", "Onyx", "Crimson", "Sakura"}
 
 local Theme = table.clone(THEMES.Frost)
 Theme.GlassAlpha = 0.22
@@ -1099,6 +1124,59 @@ local PASTELS = {
 
 local function pastelAt(index)
     return PASTELS[(index - 1) % rawlen(PASTELS) + 1]
+end
+
+local PIXEL_COLORS = {
+    o = rgb(78, 80, 102),
+    w = rgb(250, 251, 255),
+    g = rgb(206, 213, 230),
+    e = rgb(34, 30, 48),
+    y = rgb(255, 196, 84),
+    p = rgb(255, 156, 188),
+    d = rgb(222, 84, 138),
+    c = rgb(255, 214, 224),
+    f = rgb(232, 86, 66),
+    r = rgb(206, 40, 70),
+    k = rgb(44, 36, 62),
+    v = rgb(160, 126, 232),
+    i = rgb(144, 160, 196)
+}
+
+local PIXEL_THEMES = {
+    Frost = {Mascot = {".oo......oo.", ".owo....owo.", ".owwoooowwo.", "owwwwwwwwwwo", "owggwwwwggwo", "owgeewweegwo", "owgeewweegwo", "owwwwyywwwwo", "owpwwyywwpwo", ".owwggggwwo.", "..owwwwwwo..", "...yy..yy..."}, Charm = {"...i...", ".i.i.i.", "..iii..", "iiiwiii", "..iii..", ".i.i.i.", "...i..."}},
+    Onyx = {Mascot = {"..v......v..", "..vv....vv..", "..vkv..vkv..", "..vkkvvkkv..", "v.vkkkkkkv.v", "vvvkykkykvvv", "vkvkykkykvkv", "vkkpkkkkpkkv", "vkkkkwwkkkkv", "v.vkkkkkkv.v", "...vkkkkv...", "....v..v...."}, Charm = {"..vvv..", ".vv....", "vv.....", "vv.....", "vv.....", ".vv....", "..vvv.."}},
+    Crimson = {Mascot = {".o........o.", ".oo......oo.", ".ofo....ofo.", ".offoooooffo", "offffffffffo", "offeffffeffo", "offeffffeffo", "owwffffffwwo", "owwwwkkwwwwo", ".owwwwwwwwo.", "..owwwwwwo..", "...oooooo..."}, Charm = {"...r...", "..rr...", "..rrr..", ".rryrr.", ".ryyyr.", ".ryyyr.", "..rrr.."}},
+    Sakura = {Mascot = {"d..........d", "dd.oooooo.dd", ".doppppppod.", "ddppppppppdd", ".oppppppppo.", "doppeppeppod", "doppppppppod", ".opcpddpcpo.", ".oppppppppo.", "..oppppppo..", "...oooooo...", "............"}, Charm = {".dd.dd.", "dppdppd", "dpppppd", "dpppppd", ".dpppd.", "..dpd..", "...d..."}}
+}
+
+local function paintSprite(holder, art, cell, transparency)
+    for _, child in ipairs(holder:GetChildren()) do
+        child:Destroy()
+    end
+    for row, line in ipairs(art) do
+        local column = 1
+        while column <= string.len(line) do
+            local key = string.sub(line, column, column)
+            local last = column
+            while string.sub(line, last + 1, last + 1) == key do
+                last += 1
+            end
+            local color = PIXEL_COLORS[key]
+            if color then
+                local pixel = create("Frame", {
+                    Position = UDim2.fromOffset((column - 1) * cell, (row - 1) * cell),
+                    Size = UDim2.fromOffset((last - column + 1) * cell, cell),
+                    BackgroundColor3 = color,
+                    BackgroundTransparency = transparency,
+                    BorderSizePixel = 0,
+                    ZIndex = holder.ZIndex,
+                    Parent = holder
+                })
+                pixel:SetAttribute("NoTheme", true)
+            end
+            column = last + 1
+        end
+    end
 end
 
 local function createSkyBackground(parent, zIndex)
@@ -3871,6 +3949,14 @@ function Tab:InterfaceSettings()
         end
     })
     self:Toggle({
+        Name = "Pixel mascots",
+        Default = not window._mascotsOff,
+        Flag = "CloudyMascots",
+        Callback = function(enabled)
+            window:SetMascots(enabled)
+        end
+    })
+    self:Toggle({
         Name = "Visual effects",
         Default = Library.Effects,
         Flag = "CloudyEffects",
@@ -4125,6 +4211,7 @@ local function applyPalette(palette)
     repaint()
     task.delay(0.45, repaint)
     for _, window in ipairs(Library.Windows) do
+        window:_refreshSprites()
         window:_applyDim(0.4)
     end
     for _, window in ipairs(Library.Windows) do
@@ -4162,7 +4249,7 @@ end
 local function accentPalette(color)
     local palette = table.clone(THEMES[Library.ThemeName])
     local hue, saturation, brightness = Color3.toHSV(color)
-    local textBrightness = Library.ThemeName == "Frost" and brightness * 0.6 or math.max(brightness, 0.85)
+    local textBrightness = (Library.ThemeName == "Frost" or Library.ThemeName == "Sakura") and brightness * 0.6 or math.max(brightness, 0.85)
     local isLight = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 > 0.6
     local derived = {
         Accent = color,
@@ -4323,6 +4410,7 @@ Library.Window = function(_, options)
         _stateGeneration = 0,
         _toastGroups = {},
         _searchIndex = {},
+        _sprites = {},
         _unread = 0,
         _destroyed = false
     }, Window)
@@ -4931,6 +5019,29 @@ Library.Window = function(_, options)
     window:_enableDrag()
     window:_enableClickEffects()
     window:_enableSpotlight()
+    local pet = create("TextButton", {
+        AnchorPoint = Vector2.new(1, 1),
+        Position = UDim2.new(1, -10, 1, -8),
+        Size = UDim2.fromOffset(36, 36),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 3,
+        Parent = sidebar
+    })
+    local petSprite = window:_addSprite(pet, "Mascot", 3, {ZIndex = 3})
+    loopTween(petSprite, {Position = UDim2.fromOffset(0, -3)}, 1.3)
+    pet.MouseButton1Click:Connect(function()
+        playSound("Pop")
+        burstSparks(pet, Theme.Accent)
+        stopSpring(pet, "Position")
+        pet.Position = UDim2.new(1, -10, 1, -22)
+        spring(pet, "Position", UDim2.new(1, -10, 1, -8), 20, 0.3)
+    end)
+    for index, spot in ipairs({{0.34, 0.08}, {0.62, 0.94}, {0.95, 0.42}, {0.3, 0.72}, {0.78, 0.16}, {0.5, 0.5}}) do
+        local charm = window:_addSprite(body, "Charm", 2, {Position = UDim2.fromScale(spot[1], spot[2]), ZIndex = -1}, 0.45)
+        loopTween(charm, {Position = UDim2.new(spot[1], index % 2 == 0 and 8 or -8, spot[2], -16)}, 3 + index * 0.6)
+    end
     window.MaxSize = options.MaxSize
     window.KeepOnScreen = options.KeepOnScreen ~= false
     window:_enableResize(options.MinSize or Vector2.new(560, 360))
@@ -7497,6 +7608,10 @@ function Window:_buildHome(options)
     addCorner(greetingCard)
     addGradient(greetingCard, Theme.Card, Theme.SkyMiddle, 0)
     addStroke(greetingCard)
+    local greetingPet = self:_addSprite(greetingCard, "Mascot", 4, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 2), ZIndex = 2})
+    loopTween(greetingPet, {Position = UDim2.new(1, -16, 0.5, -2)}, 1.5)
+    self:_addSprite(greetingCard, "Charm", 2, {Position = UDim2.new(1, -86, 0, 8), ZIndex = 2})
+    self:_addSprite(greetingCard, "Charm", 1, {Position = UDim2.new(1, -96, 1, -16), ZIndex = 2})
     local avatar = create("ImageLabel", {
         Position = UDim2.fromOffset(12, 13),
         Size = UDim2.fromOffset(36, 36),
@@ -8667,6 +8782,7 @@ function Window:_buildSettings()
         TextSize = 20,
         Parent = header
     })
+    self:_addSprite(header, "Mascot", 2, {Position = UDim2.fromOffset(110, 13), ZIndex = 2})
     local close = create("TextButton", {
         AnchorPoint = Vector2.new(1, 0),
         Position = UDim2.new(1, -12, 0, 10),
@@ -8715,6 +8831,7 @@ function Window:_buildSettings()
     }, Tab)
     tab:InterfaceSettings()
     self.SettingsTab = tab
+    self:_addSprite(self._taskbarRow, "Mascot", 2, {LayoutOrder = 0})
     local dragging, grabOffset = false, Vector2.zero
     local function getCenter()
         return panel.AbsolutePosition + panel.AbsoluteSize / 2 - self.Gui.AbsolutePosition
@@ -9001,6 +9118,41 @@ function Window:_createSearch(sidebar)
             box.Text = ""
         end
     end)
+end
+
+function Window:_addSprite(parent, kind, cell, properties, transparency)
+    local side = (kind == "Mascot" and 12 or 7) * cell
+    local holder = create("Frame", {
+        AnchorPoint = properties.AnchorPoint or Vector2.zero,
+        Position = properties.Position or UDim2.new(),
+        Size = UDim2.fromOffset(side, side),
+        BackgroundTransparency = 1,
+        ZIndex = properties.ZIndex or 1,
+        LayoutOrder = properties.LayoutOrder or 0,
+        Visible = not self._mascotsOff,
+        Parent = parent
+    })
+    paintSprite(holder, PIXEL_THEMES[Library.ThemeName][kind], cell, transparency or 0)
+    table.insert(self._sprites, {Holder = holder, Kind = kind, Cell = cell, Transparency = transparency or 0})
+    return holder
+end
+
+function Window:_refreshSprites()
+    for index = rawlen(self._sprites), 1, -1 do
+        local sprite = self._sprites[index]
+        if sprite.Holder.Parent then
+            paintSprite(sprite.Holder, PIXEL_THEMES[Library.ThemeName][sprite.Kind], sprite.Cell, sprite.Transparency)
+        else
+            table.remove(self._sprites, index)
+        end
+    end
+end
+
+function Window:SetMascots(enabled)
+    self._mascotsOff = enabled == false
+    for _, sprite in ipairs(self._sprites) do
+        sprite.Holder.Visible = not self._mascotsOff
+    end
 end
 
 function Window:_enableSpotlight()
