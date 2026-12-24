@@ -192,10 +192,85 @@ local THEMES = {
         Warning = rgb(204, 124, 40),
         Success = rgb(54, 150, 110),
         Error = rgb(208, 50, 80)
+    },
+    Blossom = {
+        Background = rgb(251, 242, 236),
+        Card = rgb(255, 252, 249),
+        CardShade = rgb(250, 238, 231),
+        AccentSoft = rgb(244, 150, 160),
+        Surface = rgb(247, 230, 222),
+        Track = rgb(232, 208, 198),
+        Stroke = rgb(238, 214, 204),
+        StrokeHover = rgb(196, 126, 112),
+        Accent = rgb(190, 82, 100),
+        AccentText = rgb(148, 56, 74),
+        OnAccent = rgb(255, 249, 247),
+        Text = rgb(72, 42, 40),
+        Muted = rgb(134, 104, 98),
+        Glow = rgb(255, 196, 190),
+        Shadow = rgb(112, 66, 56),
+        SkyTop = rgb(250, 222, 214),
+        SkyMiddle = rgb(253, 240, 232),
+        SkyBottom = rgb(255, 249, 243),
+        Edge = rgb(255, 253, 251),
+        Knob = rgb(255, 252, 250),
+        Warning = rgb(200, 128, 44),
+        Success = rgb(92, 140, 82),
+        Error = rgb(196, 56, 62)
+    },
+    Bubble = {
+        Background = rgb(233, 245, 255),
+        Card = rgb(248, 252, 255),
+        CardShade = rgb(228, 242, 253),
+        AccentSoft = rgb(96, 196, 244),
+        Surface = rgb(218, 238, 252),
+        Track = rgb(190, 220, 244),
+        Stroke = rgb(198, 224, 246),
+        StrokeHover = rgb(100, 164, 222),
+        Accent = rgb(30, 126, 214),
+        AccentText = rgb(16, 94, 170),
+        OnAccent = rgb(246, 251, 255),
+        Text = rgb(22, 48, 78),
+        Muted = rgb(90, 116, 146),
+        Glow = rgb(150, 214, 255),
+        Shadow = rgb(34, 84, 136),
+        SkyTop = rgb(204, 232, 255),
+        SkyMiddle = rgb(226, 244, 255),
+        SkyBottom = rgb(244, 251, 255),
+        Edge = rgb(252, 254, 255),
+        Knob = rgb(249, 253, 255),
+        Warning = rgb(196, 130, 36),
+        Success = rgb(24, 146, 124),
+        Error = rgb(208, 58, 88)
+    },
+    Nature = {
+        Background = rgb(236, 245, 232),
+        Card = rgb(250, 253, 247),
+        CardShade = rgb(232, 242, 226),
+        AccentSoft = rgb(110, 180, 104),
+        Surface = rgb(224, 238, 218),
+        Track = rgb(198, 218, 190),
+        Stroke = rgb(206, 224, 198),
+        StrokeHover = rgb(112, 152, 100),
+        Accent = rgb(58, 128, 70),
+        AccentText = rgb(38, 98, 52),
+        OnAccent = rgb(247, 253, 244),
+        Text = rgb(30, 48, 30),
+        Muted = rgb(96, 116, 92),
+        Glow = rgb(176, 224, 150),
+        Shadow = rgb(40, 70, 36),
+        SkyTop = rgb(208, 234, 226),
+        SkyMiddle = rgb(230, 243, 224),
+        SkyBottom = rgb(245, 250, 236),
+        Edge = rgb(253, 255, 250),
+        Knob = rgb(250, 254, 247),
+        Warning = rgb(188, 132, 30),
+        Success = rgb(44, 142, 66),
+        Error = rgb(190, 66, 52)
     }
 }
 
-local THEME_NAMES = {"Frost", "Onyx", "Crimson", "Sakura"}
+local THEME_NAMES = {"Frost", "Onyx", "Crimson", "Sakura", "Blossom", "Bubble", "Nature"}
 
 local Theme = table.clone(THEMES.Frost)
 Theme.GlassAlpha = 0.22
@@ -572,7 +647,6 @@ end
 
 local effectsEnabled = true
 local loopEntries = {}
-local sparkleHolders = {}
 
 Library.Effects = true
 
@@ -615,11 +689,6 @@ function Library:SetEffects(enabled)
     enabled = enabled ~= false
     effectsEnabled = enabled
     Library.Effects = enabled
-    for _, sparkle in ipairs(sparkleHolders) do
-        if sparkle.Parent then
-            sparkle.Visible = enabled
-        end
-    end
     for _, window in ipairs(Library.Windows) do
         window:_syncLoops()
     end
@@ -655,54 +724,34 @@ function Library:SetSoundVolume(volume)
     Library.SoundVolume = math.clamp(tonumber(volume) or 0.4, 0, 1)
 end
 
-local SOUND_RATE = 44100
+local SOUND_RATE = isTouch and 22050 or 44100
 
-local SOUND_SPECS = {
-    Click = {{0, 0.012, 5200, 5200, 0.35, 260, "click"}, {0, 0.05, 2400, 2100, 0.2, 75, "metal"}, {0, 0.07, 170, 70, 0.55, 42, "sub"}},
-    ToggleOn = {{0, 0.09, 150, 65, 0.55, 30, "sub"}, {0, 0.09, 620, 620, 0.24, 40, "metal"}, {0.05, 0.18, 930, 932, 0.3, 22, "metal"}},
-    ToggleOff = {{0, 0.1, 120, 50, 0.55, 28, "sub"}, {0, 0.09, 930, 930, 0.22, 40, "metal"}, {0.05, 0.18, 520, 518, 0.3, 22, "metal"}},
-    Open = {{0, 0.4, 250, 5200, 0.5, 0, "air"}, {0, 0.45, 46, 92, 0.5, 5, "sub"}, {0.12, 0.5, 220, 220, 0.16, 4, "pad"}, {0.14, 0.5, 329.6, 329.6, 0.12, 4, "pad"}},
-    Close = {{0, 0.36, 5200, 200, 0.5, 0, "air"}, {0.2, 0.35, 90, 36, 0.65, 10, "sub"}, {0.22, 0.015, 3600, 3600, 0.25, 200, "click"}},
-    Expand = {{0, 0.42, 200, 6000, 0.55, 0, "air"}, {0, 0.3, 40, 95, 0.55, 7, "sub"}, {0.24, 0.015, 4800, 4800, 0.3, 200, "click"}, {0.25, 0.4, 1174.7, 1174.7, 0.1, 9, "metal"}},
-    Collapse = {{0, 0.36, 6000, 180, 0.55, 0, "air"}, {0.24, 0.4, 105, 34, 0.8, 9, "sub"}, {0.25, 0.018, 2800, 2800, 0.35, 180, "click"}, {0.27, 0.3, 311.1, 309, 0.08, 14, "metal"}},
-    Notify = {{0, 0.6, 880, 880, 0.3, 7, "metal"}, {0.09, 0.7, 1318.5, 1318.5, 0.2, 6, "metal"}, {0, 0.12, 130, 75, 0.35, 24, "sub"}},
-    Success = {{0, 0.3, 440, 440, 0.3, 7, "pad"}, {0.08, 0.35, 659.3, 659.3, 0.28, 7, "pad"}, {0.16, 0.5, 880, 880, 0.24, 6, "metal"}},
-    Error = {{0, 0.2, 140, 62, 0.7, 14, "sub"}, {0.14, 0.3, 120, 48, 0.7, 11, "sub"}, {0, 0.25, 185, 185, 0.14, 12, "metal"}, {0, 0.25, 196, 196, 0.14, 12, "metal"}},
-    Tab = {{0, 0.01, 6000, 6000, 0.28, 300, "click"}, {0, 0.06, 1760, 1500, 0.18, 60, "metal"}},
-    Whoosh = {{0, 0.36, 300, 3800, 0.55, 0, "air"}},
-    Pop = {{0, 0.09, 220, 68, 0.6, 30, "sub"}, {0, 0.008, 4000, 4000, 0.18, 320, "click"}},
-    Tick = {{0, 0.008, 6200, 6200, 0.3, 350, "click"}, {0, 0.025, 3100, 3100, 0.1, 140, "tone"}},
-    Sparkle = {{0, 0.35, 1760, 1760, 0.18, 11, "metal"}, {0.06, 0.4, 2637, 2637, 0.14, 10, "metal"}},
-    Poof = {{0, 0.26, 3600, 250, 0.5, 0, "air"}, {0, 0.18, 130, 50, 0.4, 20, "sub"}},
-    PopUp = {{0, 0.16, 600, 3600, 0.35, 0, "air"}, {0.02, 0.012, 4200, 4200, 0.22, 260, "click"}},
-    PopDown = {{0, 0.16, 3600, 500, 0.35, 0, "air"}, {0.02, 0.012, 3000, 3000, 0.22, 260, "click"}}
+local VOICES = {
+    Frost = {Root = 660, Scale = {0, 2, 4, 7, 9}, Lead = "metal", Ratio = 1.4142, Index = 1.6, Decay = 1, Low = "tone", LowRoot = 130, Air = 1.2, Echo = 1.3},
+    Onyx = {Root = 220, Scale = {0, 3, 5, 7, 10}, Lead = "metal", Ratio = 1.5, Index = 2.8, Decay = 1.5, Low = "sub", LowRoot = 55, Air = 0.55, Echo = 0.9},
+    Crimson = {Root = 196, Scale = {0, 1, 5, 7, 8}, Lead = "saw", Decay = 1.2, Low = "sub", LowRoot = 49, Air = 0.7, Echo = 1.1},
+    Sakura = {Root = 880, Scale = {0, 2, 4, 7, 9}, Lead = "pluck", Decay = 1.3, Low = "tone", LowRoot = 220, Air = 1.5, Echo = 0.8},
+    Blossom = {Root = 523.25, Scale = {0, 2, 4, 7, 9}, Lead = "pluck", Decay = 0.65, Low = "tone", LowRoot = 130.8, Air = 0.9, Echo = 1.25},
+    Bubble = {Root = 420, Scale = {0, 2, 4, 7, 9}, Lead = "bubble", Decay = 1, Low = "bubble", LowRoot = 150, Air = 0.45, Echo = 0.7},
+    Nature = {Root = 392, Scale = {0, 2, 4, 7, 9}, Lead = "wood", Decay = 1, Low = "wood", LowRoot = 98, Air = 0.8, Echo = 0.9, Chirp = true}
 }
 
-local SOUND_ECHO = {
-    Open = 0.34,
-    Close = 0.3,
-    Expand = 0.32,
-    Collapse = 0.34,
-    Notify = 0.4,
-    Success = 0.38,
-    Error = 0.2,
-    ToggleOn = 0.18,
-    ToggleOff = 0.18,
-    Whoosh = 0.25,
-    Sparkle = 0.4,
-    PopUp = 0.18,
-    PopDown = 0.18
-}
-
-local SOUND_GAIN = {
-    Click = 0.6,
-    Tab = 0.45,
-    Whoosh = 0.6,
-    Notify = 0.85,
-    Pop = 0.45,
-    Tick = 0.3,
-    PopUp = 0.5,
-    PopDown = 0.5
+local SOUND_EVENTS = {
+    Click = {Gain = 0.6, Notes = {{"lead", 0, 4, 0.08, 0.4}, {"low", 0, 0, 0.07, 0.4}, {"tick", 0, 0, 0.01, 0.2}}},
+    ToggleOn = {Gain = 0.9, Echo = 0.16, Notes = {{"lead", 0, 0, 0.1, 0.35}, {"lead", 0.06, 4, 0.2, 0.42}, {"low", 0, 0, 0.08, 0.3}}},
+    ToggleOff = {Gain = 0.9, Echo = 0.16, Notes = {{"lead", 0, 4, 0.1, 0.32}, {"lead", 0.06, 0, 0.2, 0.4}, {"low", 0, -2, 0.08, 0.3}}},
+    Open = {Gain = 0.9, Echo = 0.3, Notes = {{"up", 0, 0, 0.4, 0.4}, {"low", 0, 0, 0.45, 0.35}, {"lead", 0.1, 0, 0.4, 0.2}, {"lead", 0.18, 2, 0.4, 0.2}, {"lead", 0.26, 4, 0.45, 0.22}}},
+    Close = {Gain = 0.9, Echo = 0.28, Notes = {{"down", 0, 0, 0.36, 0.4}, {"lead", 0.05, 4, 0.3, 0.2}, {"lead", 0.13, 2, 0.3, 0.2}, {"low", 0.2, -3, 0.35, 0.45}}},
+    Expand = {Gain = 0.9, Echo = 0.3, Notes = {{"up", 0, 0, 0.4, 0.45}, {"low", 0, 0, 0.3, 0.45}, {"lead", 0.2, 5, 0.4, 0.28}, {"tick", 0.24, 0, 0.012, 0.2}}},
+    Collapse = {Gain = 0.9, Echo = 0.32, Notes = {{"down", 0, 0, 0.36, 0.45}, {"low", 0.24, -5, 0.4, 0.65}, {"tick", 0.25, 0, 0.016, 0.3}, {"lead", 0.27, 0, 0.3, 0.12}}},
+    Notify = {Gain = 0.85, Echo = 0.36, Chirp = true, Notes = {{"lead", 0, 4, 0.55, 0.36}, {"lead", 0.11, 7, 0.65, 0.26}}},
+    Success = {Gain = 0.95, Echo = 0.34, Chirp = true, Notes = {{"lead", 0, 0, 0.3, 0.3}, {"lead", 0.08, 2, 0.3, 0.3}, {"lead", 0.16, 5, 0.55, 0.34}}},
+    Error = {Gain = 0.95, Echo = 0.18, Notes = {{"low", 0, 1, 0.2, 0.65}, {"low", 0.14, -1, 0.3, 0.65}, {"lead", 0, -4, 0.26, 0.18}}},
+    Tab = {Gain = 0.45, Notes = {{"lead", 0, 6, 0.07, 0.3}, {"tick", 0, 0, 0.01, 0.2}}},
+    Pop = {Gain = 0.45, Notes = {{"low", 0, 2, 0.09, 0.5}, {"tick", 0, 0, 0.008, 0.15}}},
+    Tick = {Gain = 0.3, Notes = {{"tick", 0, 0, 0.008, 0.3}, {"lead", 0, 9, 0.025, 0.12}}},
+    PopUp = {Gain = 0.5, Echo = 0.16, Notes = {{"up", 0, 0, 0.16, 0.25}, {"lead", 0.03, 4, 0.15, 0.3}}},
+    PopDown = {Gain = 0.5, Echo = 0.16, Notes = {{"down", 0, 0, 0.16, 0.25}, {"lead", 0.03, 1, 0.15, 0.3}}}
 }
 
 local SOUND_STEADY = {
@@ -712,9 +761,39 @@ local SOUND_STEADY = {
     Collapse = true,
     Notify = true,
     Success = true,
-    Error = true,
-    Sparkle = true
+    Error = true
 }
+
+local function voiceNotes(themeName, kind)
+    local voice = VOICES[themeName] or VOICES.Frost
+    local event = SOUND_EVENTS[kind]
+    local scaleSize = rawlen(voice.Scale)
+    local function pitch(base, degree)
+        local semitone = voice.Scale[degree % scaleSize + 1] + 12 * math.floor(degree / scaleSize)
+        return base * 2 ^ (semitone / 12)
+    end
+    local notes = {}
+    for _, note in ipairs(event.Notes) do
+        local role, start, degree, length, amplitude = note[1], note[2], note[3], note[4], note[5]
+        if role == "lead" then
+            local frequency = pitch(voice.Root, degree)
+            table.insert(notes, {start, length, frequency, frequency, amplitude, math.clamp(3.2 / length, 5, 80) * voice.Decay, voice.Lead, voice.Ratio, voice.Index})
+        elseif role == "low" then
+            local frequency = pitch(voice.LowRoot, degree)
+            table.insert(notes, {start, length, frequency * 1.6, frequency, amplitude, math.clamp(3.5 / length, 6, 60), voice.Low, voice.Ratio, voice.Index})
+        elseif role == "tick" then
+            table.insert(notes, {start, length, 4000, 4000, amplitude, 300, "click"})
+        else
+            local low, high = 260 * voice.Air, 4800 * voice.Air
+            table.insert(notes, {start, length, role == "up" and low or high, role == "up" and high or low, amplitude, 0, "air"})
+        end
+    end
+    if event.Chirp and voice.Chirp then
+        table.insert(notes, {0.3, 0.09, 2100, 3300, 0.14, 14, "tone"})
+        table.insert(notes, {0.42, 0.11, 2500, 3800, 0.12, 12, "tone"})
+    end
+    return notes, event.Echo and event.Echo * voice.Echo or nil
+end
 
 local function synthesizeWav(notes, reverbAmount)
     local totalDuration = 0.05
@@ -722,15 +801,16 @@ local function synthesizeWav(notes, reverbAmount)
         totalDuration = math.max(totalDuration, note[1] + note[2] + 0.06)
     end
     if reverbAmount then
-        totalDuration += 0.32
+        totalDuration += 0.3
     end
     local sampleCount = math.floor(totalDuration * SOUND_RATE)
     local samples = table.create(sampleCount, 0)
     for _, note in ipairs(notes) do
         local startTime, duration, startFrequency, endFrequency, amplitude, decay, kind = note[1], note[2], note[3], note[4], note[5], note[6], note[7]
+        local ratio, depth = note[8] or 1.4142, note[9] or 2
         local first = math.floor(startTime * SOUND_RATE) + 1
         local last = math.min(sampleCount, first + math.floor(duration * SOUND_RATE))
-        local low, band = 0, 0
+        local low, band, rising = 0, 0, 0
         for index = first, last do
             local t = (index - first) / SOUND_RATE
             local progress = t / duration
@@ -739,7 +819,7 @@ local function synthesizeWav(notes, reverbAmount)
             local body = math.exp(-t * decay)
             local value
             if kind == "air" then
-                local cutoff = math.min(startFrequency * (endFrequency / startFrequency) ^ progress, 6500)
+                local cutoff = math.min(startFrequency * (endFrequency / startFrequency) ^ progress, SOUND_RATE / 8)
                 local coefficient = 2 * math.sin(math.pi * cutoff / SOUND_RATE)
                 low += coefficient * band
                 local high = math.random() * 2 - 1 - low - 0.5 * band
@@ -751,12 +831,22 @@ local function synthesizeWav(notes, reverbAmount)
                 value = (noise - low) * body * fade
                 low = noise
             elseif kind == "metal" then
-                value = math.sin(phase + 2.2 * math.exp(-t * decay * 1.6) * math.sin(phase * 1.4142)) * body * fade
+                value = math.sin(phase + depth * math.exp(-t * decay * 1.6) * math.sin(phase * ratio)) * body * fade
             elseif kind == "sub" then
-                value = math.clamp(math.sin(phase) * 1.6, -1, 1) * body * fade
-            elseif kind == "pad" then
-                local attack = math.min(1, t / 0.07)
-                value = (math.sin(phase) + math.sin(phase * 1.006) + 0.3 * math.sin(phase * 0.5)) * 0.5 * attack * body * fade
+                value = math.clamp(math.sin(phase) * 1.7, -1, 1) * body * fade
+            elseif kind == "saw" then
+                local sum = 0
+                for harmonic = 1, 6 do
+                    sum += math.sin(phase * harmonic) / harmonic
+                end
+                value = sum * 0.6 * body * fade
+            elseif kind == "pluck" then
+                value = (math.sin(phase) + 0.45 * math.sin(phase * 2) * body + 0.22 * math.sin(phase * 3) * body * body) * body * fade
+            elseif kind == "wood" then
+                value = (math.sin(phase) + 0.4 * math.sin(phase * 3.93) * math.exp(-t * decay * 4)) * body * fade
+            elseif kind == "bubble" then
+                rising += 2 * math.pi * endFrequency * 2.3 ^ progress / SOUND_RATE
+                value = math.sin(rising) * math.sin(math.pi * math.min(progress * 1.6, 0.5)) * body * fade
             else
                 value = math.sin(phase) * body * fade
             end
@@ -779,7 +869,7 @@ local function synthesizeWav(notes, reverbAmount)
         peak = math.max(peak, math.abs(samples[index]))
     end
     local scale = 0.8 / peak
-    local fadeSamples = math.min(sampleCount, 440)
+    local fadeSamples = math.min(sampleCount, 220)
     for index = 1, fadeSamples do
         samples[sampleCount - index + 1] *= (index - 1) / fadeSamples
     end
@@ -792,40 +882,48 @@ local function synthesizeWav(notes, reverbAmount)
     return header .. data
 end
 
-Library.SynthesizeSound = function(_, kind)
-    return SOUND_SPECS[kind] and synthesizeWav(SOUND_SPECS[kind], SOUND_ECHO[kind]) or nil
+Library.SynthesizeSound = function(_, kind, themeName)
+    if not SOUND_EVENTS[kind] then
+        return nil
+    end
+    return synthesizeWav(voiceNotes(themeName or Library.ThemeName, kind))
 end
 
 local soundAssets = {}
 
 local function getSynthSound(kind)
-    local cached = soundAssets[kind]
+    local themeName = Library.ThemeName
+    local key = themeName .. "_" .. kind
+    local cached = soundAssets[key]
     if cached ~= nil then
         return cached or nil
     end
-    local spec = SOUND_SPECS[kind]
-    if not spec or type(writefile) ~= "function" or type(isfile) ~= "function" or typeof(getcustomasset) ~= "function" then
-        soundAssets[kind] = false
+    if not SOUND_EVENTS[kind] or type(writefile) ~= "function" or type(isfile) ~= "function" or typeof(getcustomasset) ~= "function" then
+        soundAssets[key] = false
         return nil
     end
-    local path = Library.CacheFolder .. "/sfx_" .. string.lower(kind) .. "_v4.wav"
+    local path = Library.CacheFolder .. "/sfx_" .. string.lower(key) .. "_" .. SOUND_RATE .. ".wav"
     local asset
     pcall(function()
         if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder(Library.CacheFolder) then
             makefolder(Library.CacheFolder)
         end
         if not isfile(path) then
-            writefile(path, synthesizeWav(spec, SOUND_ECHO[kind]))
+            writefile(path, synthesizeWav(voiceNotes(themeName, kind)))
         end
         asset = getcustomasset(path)
     end)
-    soundAssets[kind] = asset or false
+    soundAssets[key] = asset or false
     return asset
 end
 
 function Library:PreloadSounds()
+    local themeName = Library.ThemeName
     task.spawn(function()
-        for kind in pairs(SOUND_SPECS) do
+        for kind in pairs(SOUND_EVENTS) do
+            if themeName ~= Library.ThemeName then
+                return
+            end
             getSynthSound(kind)
             task.wait()
         end
@@ -847,8 +945,8 @@ local function playSound(kind, speed)
     pcall(function()
         local sound = Instance.new("Sound")
         sound.SoundId = soundId
-        sound.Volume = Library.SoundVolume * (SOUND_GAIN[kind] or 1)
-        sound.PlaybackSpeed = (speed or 1) * (SOUND_STEADY[kind] and 1 or 1 + (math.random() - 0.5) * 0.08)
+        sound.Volume = Library.SoundVolume * (SOUND_EVENTS[kind] and SOUND_EVENTS[kind].Gain or 1)
+        sound.PlaybackSpeed = (speed or 1) * (SOUND_STEADY[kind] and 1 or 1 + (math.random() - 0.5) * 0.06)
         sound.Parent = game:GetService("SoundService")
         sound:Play()
         task.delay(3, function()
@@ -1118,13 +1216,7 @@ local function createShadow(parent, spread, transparency, zIndex)
     })
 end
 
-local PASTELS = {
-    {Fill = Theme.Surface, Mid = Theme.StrokeHover, Ink = Theme.Text}
-}
-
-local function pastelAt(index)
-    return PASTELS[(index - 1) % rawlen(PASTELS) + 1]
-end
+local CHIP = {Fill = Theme.Surface, Mid = Theme.StrokeHover, Ink = Theme.Text}
 
 local PIXEL_COLORS = {
     o = rgb(78, 80, 102),
@@ -1133,23 +1225,36 @@ local PIXEL_COLORS = {
     e = rgb(34, 30, 48),
     y = rgb(255, 196, 84),
     p = rgb(255, 156, 188),
-    d = rgb(222, 84, 138),
+    d = rgb(206, 66, 124),
+    h = rgb(255, 240, 244),
     c = rgb(255, 214, 224),
     f = rgb(232, 86, 66),
     r = rgb(206, 40, 70),
     k = rgb(44, 36, 62),
     v = rgb(160, 126, 232),
-    i = rgb(144, 160, 196)
+    i = rgb(144, 160, 196),
+    b = rgb(72, 160, 232),
+    a = rgb(184, 226, 255),
+    n = rgb(122, 196, 104),
+    m = rgb(48, 122, 70),
+    t = rgb(204, 146, 104)
 }
 
 local PIXEL_THEMES = {
     Frost = {Mascot = {".oo......oo.", ".owo....owo.", ".owwoooowwo.", "owwwwwwwwwwo", "owggwwwwggwo", "owgeewweegwo", "owgeewweegwo", "owwwwyywwwwo", "owpwwyywwpwo", ".owwggggwwo.", "..owwwwwwo..", "...yy..yy..."}, Charm = {"...i...", ".i.i.i.", "..iii..", "iiiwiii", "..iii..", ".i.i.i.", "...i..."}},
     Onyx = {Mascot = {"..v......v..", "..vv....vv..", "..vkv..vkv..", "..vkkvvkkv..", "v.vkkkkkkv.v", "vvvkykkykvvv", "vkvkykkykvkv", "vkkpkkkkpkkv", "vkkkkwwkkkkv", "v.vkkkkkkv.v", "...vkkkkv...", "....v..v...."}, Charm = {"..vvv..", ".vv....", "vv.....", "vv.....", "vv.....", ".vv....", "..vvv.."}},
     Crimson = {Mascot = {".o........o.", ".oo......oo.", ".ofo....ofo.", ".offoooooffo", "offffffffffo", "offeffffeffo", "offeffffeffo", "owwffffffwwo", "owwwwkkwwwwo", ".owwwwwwwwo.", "..owwwwwwo..", "...oooooo..."}, Charm = {"...r...", "..rr...", "..rrr..", ".rryrr.", ".ryyyr.", ".ryyyr.", "..rrr.."}},
-    Sakura = {Mascot = {"d..........d", "dd.oooooo.dd", ".doppppppod.", "ddppppppppdd", ".oppppppppo.", "doppeppeppod", "doppppppppod", ".opcpddpcpo.", ".oppppppppo.", "..oppppppo..", "...oooooo...", "............"}, Charm = {".dd.dd.", "dppdppd", "dpppppd", "dpppppd", ".dpppd.", "..dpd..", "...d..."}}
+    Sakura = {Mascot = {"...................", ".......dd.dd.......", "......dccdccd......", "......dcccccd......", "......dcccccd......", ".ddddddpppppdddddd.", ".dccccdpphppdccccd.", "..dccpphhhhhppccd..", "ddcccphhhhhhhpcccdd", "dcccppeehhheeppcccd", ".dccppeehhheeppccd.", "..dddpphdhdhppddd..", "...dcpphhdhhppcd...", "...dccpphhhppccd...", "..dccccpppppccccd..", "..dcdccccdccccdcd..", "..dd.dccd.dccd.dd..", ".....dcd...dcd.....", ".....dd.....dd....."}, Charm = {".dd.dd.", "dppdppd", "dpppppd", "dpppppd", ".dpppd.", "..dpd..", "...d..."}},
+    Blossom = {Mascot = {".....oo.....", "....oddo....", "...oooooo...", "..oddddddo..", ".oddddddddo.", ".oddddddddo.", "oddeddddeddo", "odpddyyddpdo", "oddwwyywwddo", ".owwwwwwwwo.", "..oooooooo..", "...y....y..."}, Charm = {".......", "..ddd..", ".dccpd.", "dcccpd.", "dccpd..", ".dpd...", "..d...."}},
+    Bubble = {Mascot = {"............", "...oooo.....", "..obbbbo...o", ".obbbbbbo.oo", "obaabbbbbobo", "obebbbbbbbbo", "obebbbbbbbbo", "opbbaaaabobo", ".oaaaaaao.oo", "..oaaaao...o", "...oooo.....", "............"}, Charm = {"..bbb..", ".bwaab.", "bwaaaab", "baaaaab", "baaaaab", ".baaab.", "..bbb.."}},
+    Nature = {Mascot = {"..mm....mm..", ".mnnm..mnnm.", ".mnnnmmnnnm.", "..mmnmmnmm..", ".....mm.....", ".oooooooooo.", ".otttttttto.", ".otttttttto.", "..otetteto..", "..otpyypto..", "...otttto...", "...oooooo..."}, Charm = {".....mm", "...mnnm", "..mnnmm", ".mnnmnm", ".mnmnm.", ".mmmm..", "m......"}}
 }
 
-local function paintSprite(holder, art, cell, transparency)
+local function paintSprite(holder, art, span, transparency)
+    local columns = string.len(art[1])
+    local cell = math.floor(span / columns + 0.5)
+    cell = math.max(cell, columns > 12 and 2 or 1)
+    holder.Size = UDim2.fromOffset(columns * cell, rawlen(art) * cell)
     for _, child in ipairs(holder:GetChildren()) do
         child:Destroy()
     end
@@ -1868,8 +1973,8 @@ function Tab:_nextOrder()
     return self._order
 end
 
-local function createSectionChip(holder, title, index, window)
-    local pastel = pastelAt(index)
+local function createSectionChip(holder, title, window)
+    local pastel = CHIP
     local chip = create("Frame", {
         Position = UDim2.fromOffset(2, 3),
         Size = UDim2.fromOffset(0, 22),
@@ -1916,8 +2021,7 @@ function Tab:Section(title)
         LayoutOrder = self:_nextOrder(),
         Parent = self.List
     })
-    self._sectionCount = (self._sectionCount or 0) + 1
-    local label = createSectionChip(holder, tostring(title), self._sectionCount, self.Window)
+    local label = createSectionChip(holder, tostring(title), self.Window)
     return registerElement(self, {}, {
         Set = function(_, text)
             label.Text = string.upper(text)
@@ -2504,6 +2608,7 @@ function Tab:Slider(options)
     dragZone.InputBegan:Connect(function(input)
         if isPointerPress(input) then
             dragging = true
+            self.List.ScrollingEnabled = false
             tween(thumb, {Size = UDim2.fromOffset(16, 16)}, 0.15, Enum.EasingStyle.Quint)
             tween(thumbGlow, {
                 Size = UDim2.fromOffset(44, 44),
@@ -2520,6 +2625,7 @@ function Tab:Slider(options)
     self.Window:_listen("Ended", function(input)
         if dragging and isPointerPress(input) then
             dragging = false
+            self.List.ScrollingEnabled = true
             tween(thumb, {Size = UDim2.fromOffset(12, 12)}, 0.2)
             tween(thumbGlow, {
                 Size = UDim2.fromOffset(28, 28),
@@ -2967,8 +3073,8 @@ function Tab:Dropdown(options)
 end
 
 function Tab:Input(options)
-    local frame, stroke, rowHeight, titleLabel, descLabel
-    options, frame, stroke, rowHeight, titleLabel, descLabel = beginElement(self, options, {
+    local frame, stroke, _, titleLabel, descLabel
+    options, frame, stroke, _, titleLabel, descLabel = beginElement(self, options, {
         Title = "Name",
         Description = "Desc",
         PlaceholderText = "Placeholder",
@@ -3084,8 +3190,8 @@ function Tab:Input(options)
 end
 
 function Tab:Keybind(options)
-    local frame, stroke, rowHeight, titleLabel, descLabel
-    options, frame, stroke, rowHeight, titleLabel, descLabel = beginElement(self, options, {
+    local frame, stroke, _, titleLabel, descLabel
+    options, frame, stroke, _, titleLabel, descLabel = beginElement(self, options, {
         Title = "Name",
         Description = "Desc",
         CurrentKeybind = "Default",
@@ -3442,6 +3548,7 @@ function Tab:ColorPicker(options)
     saturationArea.InputBegan:Connect(function(input)
         if isPointerPress(input) then
             activeDrag = "sv"
+            self.List.ScrollingEnabled = false
             tween(areaCursor, {Size = UDim2.fromOffset(14, 14)}, 0.15, Enum.EasingStyle.Quint)
             pickSaturation(getPointerPosition())
         end
@@ -3449,6 +3556,7 @@ function Tab:ColorPicker(options)
     hueBar.InputBegan:Connect(function(input)
         if isPointerPress(input) then
             activeDrag = "hue"
+            self.List.ScrollingEnabled = false
             tween(hueCursor, {Size = UDim2.fromOffset(20, 7)}, 0.15, Enum.EasingStyle.Quint)
             pickHue(getPointerPosition())
         end
@@ -3467,6 +3575,7 @@ function Tab:ColorPicker(options)
     self.Window:_listen("Ended", function(input)
         if activeDrag and isPointerPress(input) then
             activeDrag = nil
+            self.List.ScrollingEnabled = true
             tween(areaCursor, {Size = UDim2.fromOffset(10, 10)}, 0.2)
             tween(hueCursor, {Size = UDim2.fromOffset(18, 5)}, 0.2)
         end
@@ -3488,8 +3597,8 @@ function Tab:ColorPicker(options)
 end
 
 function Tab:Stepper(options)
-    local frame, stroke, rowHeight, titleLabel, descLabel
-    options, frame, stroke, rowHeight, titleLabel, descLabel = beginElement(self, options, {
+    local frame, stroke, _, titleLabel, descLabel
+    options, frame, stroke, _, titleLabel, descLabel = beginElement(self, options, {
         Title = "Name",
         Description = "Desc",
         CurrentValue = "Default",
@@ -3891,11 +4000,13 @@ function Tab:InterfaceSettings()
     self:Dropdown({
         Name = "Theme",
         Options = THEME_NAMES,
+        SearchAfter = 10,
         Default = Library.ThemeName,
         Flag = "CloudyTheme",
         Callback = function(themeName)
             if themeName then
                 Library:SetTheme(themeName)
+                task.delay(0.15, playSound, "Success")
                 if not Library.CustomAccent then
                     accentPicker:Set(Theme.Accent, true)
                 end
@@ -3946,6 +4057,22 @@ function Tab:InterfaceSettings()
         Flag = "CloudyScreenBlur",
         Callback = function(enabled)
             window:SetScreenEffects(enabled)
+        end
+    })
+    self:Toggle({
+        Name = "Theme scenery",
+        Default = not window._sceneryOff,
+        Flag = "CloudyScenery",
+        Callback = function(enabled)
+            window:SetScenery(enabled)
+        end
+    })
+    window._collapseToggle = self:Toggle({
+        Name = "Taskbar collapse",
+        Default = window.CollapseEnabled,
+        Flag = "CloudyCollapse",
+        Callback = function(enabled)
+            window:SetCollapseEnabled(enabled)
         end
     })
     self:Toggle({
@@ -4187,9 +4314,9 @@ local function applyPalette(palette)
             Theme[key] = color
         end
     end
-    PASTELS[1].Fill = Theme.Surface
-    PASTELS[1].Mid = Theme.StrokeHover
-    PASTELS[1].Ink = Theme.Text
+    CHIP.Fill = Theme.Surface
+    CHIP.Mid = Theme.StrokeHover
+    CHIP.Ink = Theme.Text
     BUTTON_STYLE_COLORS.Primary = Theme.Accent
     BUTTON_STYLE_COLORS.Danger = Theme.Error
     NOTIFICATION_COLORS.Info = Theme.Accent
@@ -4212,14 +4339,10 @@ local function applyPalette(palette)
     task.delay(0.45, repaint)
     for _, window in ipairs(Library.Windows) do
         window:_refreshSprites()
-        window:_applyDim(0.4)
-    end
-    for _, window in ipairs(Library.Windows) do
-        if window._cursor then
-            local style = window.CursorStyle
-            window:SetCursorStyle(window._cursorSkin)
-            window.CursorStyle = style
+        if window._sceneryTheme ~= Library.ThemeName then
+            window:_buildScenery()
         end
+        window:_applyDim(0.4)
     end
 end
 
@@ -4249,7 +4372,9 @@ end
 local function accentPalette(color)
     local palette = table.clone(THEMES[Library.ThemeName])
     local hue, saturation, brightness = Color3.toHSV(color)
-    local textBrightness = (Library.ThemeName == "Frost" or Library.ThemeName == "Sakura") and brightness * 0.6 or math.max(brightness, 0.85)
+    local base = THEMES[Library.ThemeName].Background
+    local lightTheme = base.R * 0.299 + base.G * 0.587 + base.B * 0.114 > 0.5
+    local textBrightness = lightTheme and brightness * 0.6 or math.max(brightness, 0.85)
     local isLight = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 > 0.6
     local derived = {
         Accent = color,
@@ -4271,6 +4396,9 @@ function Library:SetTheme(themeName)
     end
     Library.ThemeName = themeName
     applyPalette(Library.CustomAccent and accentPalette(Library.CustomAccent) or palette)
+    if Library._soundsPreloaded then
+        Library:PreloadSounds()
+    end
 end
 
 function Library:ResetAccent()
@@ -4549,24 +4677,6 @@ Library.Window = function(_, options)
         Parent = aurora
     })
     loopTween(auroraGradient, {Offset = Vector2.new(1, 0)}, 3.6, true)
-    for index = 1, 14 do
-        local x, y = math.random(), math.random()
-        local size = math.random(2, 4)
-        local mote = create("Frame", {
-            Position = UDim2.fromScale(x, y),
-            Size = UDim2.fromOffset(size, size),
-            BackgroundColor3 = Theme.StrokeHover,
-            BackgroundTransparency = 0.5,
-            BorderSizePixel = 0,
-            ZIndex = -1,
-            Parent = body
-        })
-        addCorner(mote, UDim.new(1, 0))
-        loopTween(mote, {
-            Position = UDim2.new(x, math.random(-28, 28), y, -math.random(20, 46)),
-            BackgroundTransparency = 0.95
-        }, 4 + index % 6)
-    end
     local sidebar = create("Frame", {
         Name = "Sidebar",
         Size = UDim2.new(0, 176, 1, 0),
@@ -4575,7 +4685,7 @@ Library.Window = function(_, options)
         BorderSizePixel = 0,
         Parent = body
     })
-    create("Frame", {
+    local divider = create("Frame", {
         Position = UDim2.new(0, 176, 0, 0),
         Size = UDim2.new(0, 1, 1, 0),
         BackgroundColor3 = Theme.Stroke,
@@ -4679,7 +4789,7 @@ Library.Window = function(_, options)
         local listBottom = listTop + tabList.AbsoluteSize.Y / window.Scale.Scale
         indicator.Visible = indicatorY > listTop and indicatorY < listBottom
         stopSpring(indicator, "Position")
-        indicator.Position = UDim2.fromOffset(14, indicatorY)
+        indicator.Position = UDim2.fromOffset(window._indicatorX or 14, indicatorY)
     end)
     local footer = create("Frame", {
         Position = UDim2.new(0, 20, 1, -38),
@@ -5013,12 +5123,23 @@ Library.Window = function(_, options)
         glowPosition = glowPosition:Lerp(target, 1 - math.exp(-deltaTime * 6))
         lightGlow.Position = UDim2.fromScale(glowPosition.X, glowPosition.Y)
     end)
+    sidebar.ZIndex = 8
+    window._layoutParts = {Sidebar = sidebar, Divider = divider, Content = content, LogoBadge = logoBadge, Footer = footer}
+    window._layoutHeader = layoutHeader
+    window._cursorButton = cursorButton
+    window._dockTrack = dockTrack
+    window._requestedSize = Vector2.new(windowSize.X.Offset, windowSize.Y.Offset)
+    window:_applyLayout()
+    table.insert(window._connections, root:GetPropertyChangedSignal("Size"):Connect(function()
+        window:_applyLayout()
+    end))
     window:_createTaskbar(options)
     window:_createBackdrop(options)
     window:_updateBackdrop()
     window:_enableDrag()
     window:_enableClickEffects()
     window:_enableSpotlight()
+    window:_buildScenery()
     local pet = create("TextButton", {
         AnchorPoint = Vector2.new(1, 1),
         Position = UDim2.new(1, -10, 1, -8),
@@ -5044,7 +5165,7 @@ Library.Window = function(_, options)
     end
     window.MaxSize = options.MaxSize
     window.KeepOnScreen = options.KeepOnScreen ~= false
-    window:_enableResize(options.MinSize or Vector2.new(560, 360))
+    window:_enableResize(options.MinSize or (isTouch and Vector2.new(320, 260) or Vector2.new(480, 360)))
     local savingOptions = options.ConfigurationSaving
     if type(savingOptions) == "table" and savingOptions.Enabled ~= false then
         window.ConfigFolder = savingOptions.FolderName or DEFAULT_NAME
@@ -5131,7 +5252,6 @@ Library.Window = function(_, options)
     window._onCollapseEnabled = options.OnCollapseEnabled
     window._collapseUiSet(window.CollapseEnabled, true)
     window._onCloudCursor = options.OnCloudCursor
-    window.CursorStyle = "Frost"
     if options.CloudCursor == true then
         window:SetCloudCursor(true)
     end
@@ -5434,8 +5554,13 @@ function Window:_createTaskbar(options)
         self:Collapse(false)
     end)
     self:_bindTooltip(expandButton, "Expand window")
+    local taskbarScale = create("UIScale", {Parent = taskbar})
+    title.Visible = not isTouch
     local function syncWidth()
-        taskbar.Size = UDim2.fromOffset(row.AbsoluteSize.X, TASKBAR_HEIGHT)
+        local width = row.AbsoluteSize.X / math.max(taskbarScale.Scale, 0.01)
+        taskbar.Size = UDim2.fromOffset(width, TASKBAR_HEIGHT)
+        local room = self.Gui.AbsoluteSize.X - 12
+        taskbarScale.Scale = (width > 0 and room > 0) and math.min(1, room / width) or 1
     end
     row:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncWidth)
     task.defer(syncWidth)
@@ -5526,11 +5651,11 @@ end
 function Window:_addTaskbarTab(tab, icon)
     local button = create("TextButton", {
         Size = UDim2.fromOffset(32, 32),
-        BackgroundColor3 = (tab._pastel or PASTELS[1]).Fill,
+        BackgroundColor3 = CHIP.Fill,
         BackgroundTransparency = 0,
         Text = "",
         AutoButtonColor = false,
-        LayoutOrder = tab.Builtin and 90 or 10 + rawlen(self.Tabs),
+        LayoutOrder = 10 + rawlen(self.Tabs),
         Parent = self._taskbarRow
     })
     addCorner(button, UDim.new(1, 0))
@@ -5543,7 +5668,7 @@ function Window:_addTaskbarTab(tab, icon)
             Position = UDim2.fromScale(0.5, 0.5),
             Size = UDim2.fromOffset(16, 16),
             BackgroundTransparency = 1,
-            ImageColor3 = (tab._pastel or PASTELS[1]).Ink,
+            ImageColor3 = CHIP.Ink,
             ScaleType = Enum.ScaleType.Fit,
             Parent = button
         })
@@ -5559,7 +5684,7 @@ function Window:_addTaskbarTab(tab, icon)
             Size = UDim2.fromScale(1, 1),
             Text = string.upper(string.sub(tab.Name, 1, 1)),
             TextSize = 13,
-            TextColor3 = (tab._pastel or PASTELS[1]).Ink,
+            TextColor3 = CHIP.Ink,
             TextXAlignment = Enum.TextXAlignment.Center,
             TextTruncate = Enum.TextTruncate.None,
             Parent = button
@@ -5568,7 +5693,7 @@ function Window:_addTaskbarTab(tab, icon)
     tab._taskbarActive = false
     function tab._setTaskbarActive(active)
         tab._taskbarActive = active
-        local pastel = tab._pastel or PASTELS[1]
+        local pastel = CHIP
         tween(button, {
             BackgroundTransparency = 0,
             BackgroundColor3 = active and Theme.Accent or pastel.Fill
@@ -5881,6 +6006,10 @@ function Window:SetCollapseEnabled(enabled)
         return
     end
     self.CollapseEnabled = enabled
+    local toggle = self._collapseToggle
+    if toggle and toggle:Get() ~= enabled then
+        toggle:Set(enabled, true)
+    end
     if self._collapseUiSet then
         self._collapseUiSet(enabled)
     end
@@ -6214,6 +6343,17 @@ function Window:_fitToScreen(instant)
     if guiSize.X == 0 or guiSize.Y == 0 then
         return
     end
+    local wanted = self._requestedSize
+    if isTouch and wanted and wanted.X > 0 then
+        local width = math.max(320, math.min(guiSize.X - 16, wanted.X))
+        local height = math.max(260, math.min(guiSize.Y - 16, wanted.Y))
+        if self.Root.Size.X.Offset ~= width or self.Root.Size.Y.Offset ~= height then
+            self.Root.Size = UDim2.fromOffset(width, height)
+        end
+    end
+    if self._syncTaskbarWidth then
+        self._syncTaskbarWidth()
+    end
     local rootSize = self.Root.Size
     local fit = math.min(1, (guiSize.X - 24) / math.max(rootSize.X.Offset, 1), (guiSize.Y - 24) / math.max(rootSize.Y.Offset, 1))
     self._fitScale = math.max(fit, 0.45)
@@ -6384,7 +6524,6 @@ function Window:_createReopenButton(options)
     end))
     self._reopenHolder = holder
     self._reopenScale = holderScale
-    self._reopenShape = shape
 end
 
 function Window:_updateReopenButton()
@@ -6540,6 +6679,7 @@ function Window:_enableResize(minimumSize)
                 self.Root.Size = UDim2.fromOffset(targetSize.X, targetSize.Y)
                 targetSize = nil
             end
+            self._requestedSize = Vector2.new(self.Root.Size.X.Offset, self.Root.Size.Y.Offset)
             self:_fitToScreen()
             self:_clampToScreen()
         end
@@ -6915,6 +7055,12 @@ end
 function Window:_syncLoops()
     local bodyActive = self.Open and effectsEnabled
     local taskbarActive = self.State == "Taskbar" and effectsEnabled
+    for index = rawlen(loopEntries), 1, -1 do
+        if not loopEntries[index].Instance.Parent then
+            loopEntries[index].Tween:Cancel()
+            table.remove(loopEntries, index)
+        end
+    end
     for _, entry in ipairs(loopEntries) do
         local instance = entry.Instance
         local active
@@ -6950,11 +7096,6 @@ function Window:_pruneLoops()
                 entry.Tween:Cancel()
             end)
             table.remove(loopEntries, index)
-        end
-    end
-    for index = rawlen(sparkleHolders), 1, -1 do
-        if sparkleHolders[index]:IsDescendantOf(self.Gui) then
-            table.remove(sparkleHolders, index)
         end
     end
 end
@@ -7047,7 +7188,7 @@ end
 
 function Window:_createBackdrop(options)
     self.ScreenEffects = options.ScreenEffects ~= false
-    self.BlurSize = options.BlurSize or 20
+    self.BlurSize = options.BlurSize or (isTouch and 12 or 20)
     local wash = create("Frame", {
         Name = "Backdrop",
         Size = UDim2.fromScale(1, 1),
@@ -7072,7 +7213,6 @@ function Window:_createBackdrop(options)
         blur.Parent = game:GetService("Lighting")
     end)
     self._backdrop = wash
-    self._backdropPuffs = {}
     self._blur = blur
 end
 
@@ -7091,17 +7231,11 @@ function Window:_updateBackdrop()
             tween(self._blur, {Size = self.BlurSize}, 0.7, Enum.EasingStyle.Quint)
         end
         tween(backdrop, {BackgroundTransparency = 0.8}, 0.7)
-        for _, puff in ipairs(self._backdropPuffs) do
-            tween(puff.Frame, {BackgroundTransparency = puff.Base}, 0.9)
-        end
     else
         if self._blur then
             tween(self._blur, {Size = 0}, 0.35)
         end
         tween(backdrop, {BackgroundTransparency = 1}, 0.35)
-        for _, puff in ipairs(self._backdropPuffs) do
-            tween(puff.Frame, {BackgroundTransparency = 1}, 0.3)
-        end
         task.delay(0.45, function()
             if self._backdropGeneration == generation then
                 backdrop.Visible = false
@@ -7118,12 +7252,6 @@ function Window:SetScreenEffects(enabled)
     self.ScreenEffects = enabled ~= false
     self:_updateBackdrop()
 end
-
-local CURSOR_STYLES = {"Frost"}
-
-local CURSOR_COLORS = {
-    Frost = {rgb(248, 249, 252), rgb(150, 157, 172), rgb(32, 35, 43)}
-}
 
 local ARROW_POINTS = {{0, 0}, {0, 17}, {4, 13}, {7, 20}, {10, 19}, {7, 12}, {12, 12}}
 local ARROW_HEIGHT = 21
@@ -7208,9 +7336,6 @@ local function buildArrow(root, topColor, bottomColor, edgeColor)
 end
 
 function Window:_buildCursor()
-    local skin = table.find(CURSOR_STYLES, self.CursorStyle) and self.CursorStyle or CURSOR_STYLES[1]
-    self._cursorSkin = skin
-    local colors = CURSOR_COLORS[skin] or {Theme.AccentSoft, Theme.Accent, Theme.Edge}
     local root = create("Frame", {
         Name = "CloudCursor",
         Size = UDim2.fromOffset(16, 24),
@@ -7219,30 +7344,14 @@ function Window:_buildCursor()
         ZIndex = 100,
         Parent = self.Gui
     })
-    buildArrow(root, colors[1], colors[2], colors[3])
+    buildArrow(root, rgb(248, 249, 252), rgb(150, 157, 172), rgb(32, 35, 43))
     return {Root = root}
 end
 
-function Window:_destroyCursor()
-    if self._cursor then
-        self._cursor.Root:Destroy()
-        self._cursor = nil
-    end
-end
-
-function Window:SetCursorStyle(style)
-    self.CursorStyle = table.find(CURSOR_STYLES, style) and style or CURSOR_STYLES[1]
-    if self._cursor then
-        local shown = self._cursorShown == true
-        self:_destroyCursor()
-        self._cursor = self:_buildCursor()
-        self._cursor.Root.Visible = shown
-    end
+function Window:SetCursorStyle()
 end
 
 function Window:NextCursorStyle()
-    local index = table.find(CURSOR_STYLES, self.CursorStyle) or 0
-    self:SetCursorStyle(CURSOR_STYLES[index % rawlen(CURSOR_STYLES) + 1])
 end
 
 function Window:_cursorShouldShow(point)
@@ -7664,7 +7773,7 @@ function Window:_buildHome(options)
             LayoutOrder = 1,
             Parent = detailsFrame
         })
-        createSectionChip(sectionHeader, options.SectionName or "System info", 2, self)
+        createSectionChip(sectionHeader, options.SectionName or "System info", self)
     end
     local statsGrid = create("Frame", {
         Size = UDim2.new(1, 0, 0, 0),
@@ -8900,7 +9009,7 @@ function Window:ToggleSettings(value)
     local scale, card = self._settingsScale, self._settingsCard
     if value then
         local height = math.clamp(self.Gui.AbsoluteSize.Y / fit - 90, 240, 460)
-        panel.Size = UDim2.fromOffset(370, height)
+        panel.Size = UDim2.fromOffset(math.min(370, self.Gui.AbsoluteSize.X / fit - 16), height)
         panel.Visible = true
         scale.Scale = fit * 0.9
         spring(scale, "Scale", fit, 22, 0.66)
@@ -9028,6 +9137,7 @@ function Window:_createSearch(sidebar)
         Padding = UDim.new(0, 2),
         Parent = results
     })
+    self._searchField = field
     local matches = {}
     local function choose(entry)
         box.Text = ""
@@ -9044,7 +9154,8 @@ function Window:_createSearch(sidebar)
         panel.Visible = box.Text ~= ""
         results.CanvasPosition = Vector2.zero
         local count = rawlen(matches)
-        panel.Size = UDim2.new(1, -16, 0, math.clamp(count, 1, 5) * 40 + 8)
+        local height = math.clamp(count, 1, 5) * 40 + 8
+        panel.Size = self.Compact and UDim2.fromOffset(220, height) or UDim2.new(1, -16, 0, height)
         if count == 0 then
             createLabel({
                 Size = UDim2.new(1, 0, 0, 38),
@@ -9099,6 +9210,10 @@ function Window:_createSearch(sidebar)
     end
     box:GetPropertyChangedSignal("Text"):Connect(refresh)
     box.Focused:Connect(function()
+        if self.Compact then
+            field.BackgroundTransparency = 0
+            field.Size = UDim2.fromOffset(220, 30)
+        end
         tween(fieldStroke, {Color = Theme.Accent}, 0.15)
     end)
     box.FocusLost:Connect(function(enterPressed, cause)
@@ -9107,6 +9222,10 @@ function Window:_createSearch(sidebar)
             choose(matches[1])
         elseif cause and cause.KeyCode == Enum.KeyCode.Escape then
             box.Text = ""
+        end
+        if self.Compact and box.Text == "" then
+            field.BackgroundTransparency = 0.2
+            field.Size = UDim2.fromOffset(42, 30)
         end
     end)
     self:_listen("Began", function(input)
@@ -9121,19 +9240,18 @@ function Window:_createSearch(sidebar)
 end
 
 function Window:_addSprite(parent, kind, cell, properties, transparency)
-    local side = (kind == "Mascot" and 12 or 7) * cell
+    local span = (kind == "Mascot" and 12 or 7) * cell
     local holder = create("Frame", {
         AnchorPoint = properties.AnchorPoint or Vector2.zero,
         Position = properties.Position or UDim2.new(),
-        Size = UDim2.fromOffset(side, side),
         BackgroundTransparency = 1,
         ZIndex = properties.ZIndex or 1,
         LayoutOrder = properties.LayoutOrder or 0,
         Visible = not self._mascotsOff,
         Parent = parent
     })
-    paintSprite(holder, PIXEL_THEMES[Library.ThemeName][kind], cell, transparency or 0)
-    table.insert(self._sprites, {Holder = holder, Kind = kind, Cell = cell, Transparency = transparency or 0})
+    paintSprite(holder, PIXEL_THEMES[Library.ThemeName][kind], span, transparency or 0)
+    table.insert(self._sprites, {Holder = holder, Kind = kind, Span = span, Transparency = transparency or 0})
     return holder
 end
 
@@ -9141,7 +9259,7 @@ function Window:_refreshSprites()
     for index = rawlen(self._sprites), 1, -1 do
         local sprite = self._sprites[index]
         if sprite.Holder.Parent then
-            paintSprite(sprite.Holder, PIXEL_THEMES[Library.ThemeName][sprite.Kind], sprite.Cell, sprite.Transparency)
+            paintSprite(sprite.Holder, PIXEL_THEMES[Library.ThemeName][sprite.Kind], sprite.Span, sprite.Transparency)
         else
             table.remove(self._sprites, index)
         end
@@ -9152,6 +9270,235 @@ function Window:SetMascots(enabled)
     self._mascotsOff = enabled == false
     for _, sprite in ipairs(self._sprites) do
         sprite.Holder.Visible = not self._mascotsOff
+    end
+end
+
+local function scenePart(parent, properties, round)
+    properties.BorderSizePixel = 0
+    properties.ZIndex = properties.ZIndex or -1
+    properties.Parent = parent
+    local part = create("Frame", properties)
+    part:SetAttribute("NoTheme", true)
+    if round then
+        addCorner(part, UDim.new(1, 0))
+    end
+    return part
+end
+
+local function travel(part, x, duration, delayTime, drift, spin, rising)
+    part.Position = UDim2.fromScale(x, rising and 1.1 or -0.1)
+    part.Visible = false
+    task.delay(delayTime, function()
+        if not part.Parent then
+            return
+        end
+        part.Visible = true
+        local goal = {Position = UDim2.new(x, drift, rising and -0.1 or 1.1, 0)}
+        if spin then
+            goal.Rotation = part.Rotation + spin
+        end
+        loopTween(part, goal, duration, true)
+    end)
+end
+
+local function shower(layer, count, rising, build)
+    for index = 1, count do
+        local part, duration = build(index)
+        local x = (index * 0.618) % 1
+        travel(part, x, duration, (index - 1) / count * duration, math.random(-40, 40), part:GetAttribute("Spin"), rising)
+    end
+end
+
+local function petalShower(layer, count, color, soft)
+    shower(layer, count, false, function(index)
+        local petal = scenePart(layer, {
+            Size = UDim2.fromOffset(8 + index % 4, 5 + index % 3),
+            Rotation = index * 47,
+            BackgroundColor3 = index % 3 == 0 and soft or color,
+            BackgroundTransparency = 0.2
+        }, true)
+        petal:SetAttribute("Spin", index % 2 == 0 and 360 or -300)
+        return petal, 8 + index % 5
+    end)
+end
+
+local function blossomFlower(layer, position, size)
+    for index = 0, 4 do
+        local angle = math.rad(index * 72 - 90)
+        scenePart(layer, {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = position + UDim2.fromOffset(math.cos(angle) * size * 0.42, math.sin(angle) * size * 0.42),
+            Size = UDim2.fromOffset(size * 0.6, size * 0.6),
+            BackgroundColor3 = rgb(255, 178, 196),
+            BackgroundTransparency = 0.12
+        }, true)
+    end
+    scenePart(layer, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = position,
+        Size = UDim2.fromOffset(size * 0.32, size * 0.32),
+        BackgroundColor3 = rgb(255, 222, 130)
+    }, true)
+end
+
+local SCENERY = {
+    Frost = function(layer, density)
+        shower(layer, math.floor(20 * density), false, function(index)
+            local size = 3 + index % 5
+            return scenePart(layer, {Size = UDim2.fromOffset(size, size), BackgroundColor3 = rgb(170, 186, 214), BackgroundTransparency = 0.25}, true), 8 + index % 6
+        end)
+    end,
+    Onyx = function(layer, density)
+        for index = 1, math.floor(26 * density) do
+            local size = 1 + index % 4
+            local star = scenePart(layer, {Position = UDim2.fromScale((index * 0.618) % 1, (index * 0.377) % 1), Size = UDim2.fromOffset(size, size), BackgroundColor3 = rgb(216, 220, 255), BackgroundTransparency = 0.15}, true)
+            loopTween(star, {BackgroundTransparency = 0.95}, 0.8 + index % 5 * 0.4)
+        end
+        local moon = scenePart(layer, {Position = UDim2.new(1, -96, 0, 74), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = rgb(232, 234, 250), BackgroundTransparency = 0.25}, true)
+        scenePart(moon, {Position = UDim2.fromOffset(13, -7), Size = UDim2.fromOffset(42, 42), BackgroundColor3 = rgb(20, 20, 26)}, true)
+    end,
+    Crimson = function(layer, density)
+        shower(layer, math.floor(24 * density), true, function(index)
+            local size = 2 + index % 5
+            local ember = scenePart(layer, {Size = UDim2.fromOffset(size, size), Rotation = 45, BackgroundColor3 = index % 3 == 0 and rgb(255, 160, 80) or rgb(236, 52, 66), BackgroundTransparency = 0.15})
+            return ember, 5 + index % 5
+        end)
+    end,
+    Sakura = function(layer, density)
+        petalShower(layer, math.floor(18 * density), rgb(255, 142, 184), rgb(255, 196, 216))
+    end,
+    Blossom = function(layer, density)
+        local wood = rgb(128, 90, 72)
+        for _, branch in ipairs({{-70, 26, 200, 11, -18}, {-140, 66, 100, 7, 34}, {-44, 76, 110, 6, 62}, {-186, 40, 74, 4, -48}, {-20, 150, 90, 4, 100}}) do
+            scenePart(layer, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, branch[1], 0, branch[2]), Size = UDim2.fromOffset(branch[3], branch[4]), Rotation = branch[5], BackgroundColor3 = wood, BackgroundTransparency = 0.2}, true)
+        end
+        for index, spot in ipairs({{-170, 56, 30}, {-206, 18, 22}, {-112, 96, 26}, {-66, 118, 32}, {-26, 58, 28}, {-112, 28, 24}, {-22, 192, 26}, {-44, 12, 20}, {-192, 82, 18}}) do
+            blossomFlower(layer, UDim2.new(1, spot[1], 0, spot[2]), spot[3] + index % 2 * 2)
+        end
+        petalShower(layer, math.floor(16 * density), rgb(248, 140, 164), rgb(255, 204, 212))
+    end,
+    Bubble = function(layer, density)
+        shower(layer, math.floor(18 * density), true, function(index)
+            local size = 10 + (index * 13) % 36
+            local bubble = scenePart(layer, {Size = UDim2.fromOffset(size, size), BackgroundColor3 = rgb(150, 212, 255), BackgroundTransparency = 0.82}, true)
+            addStroke(bubble, rgb(64, 156, 236), 0.35, 1.5):SetAttribute("NoTheme", true)
+            scenePart(bubble, {Position = UDim2.fromScale(0.2, 0.16), Size = UDim2.fromScale(0.26, 0.22), BackgroundColor3 = rgb(255, 255, 254), BackgroundTransparency = 0.1}, true)
+            return bubble, 9 + index % 7
+        end)
+    end,
+    Nature = function(layer, density)
+        for _, hill in ipairs({{0.16, 520, 170, rgb(166, 214, 140), 0.45}, {0.82, 560, 210, rgb(122, 188, 112), 0.5}, {0.5, 680, 110, rgb(84, 154, 92), 0.55}}) do
+            scenePart(layer, {AnchorPoint = Vector2.new(0.5, 0.45), Position = UDim2.fromScale(hill[1], 1), Size = UDim2.fromOffset(hill[2], hill[3]), BackgroundColor3 = hill[4], BackgroundTransparency = hill[5]}, true)
+        end
+        for index = 1, math.floor(36 * density) do
+            local blade = scenePart(layer, {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new((index * 0.618) % 1, 0, 1, 4), Size = UDim2.fromOffset(3, 12 + (index * 7) % 22), Rotation = -9, BackgroundColor3 = index % 2 == 0 and rgb(70, 142, 78) or rgb(106, 172, 92), BackgroundTransparency = 0.2}, true)
+            loopTween(blade, {Rotation = 9}, 1.6 + index % 5 * 0.3)
+        end
+        petalShower(layer, math.floor(12 * density), rgb(104, 170, 80), rgb(196, 186, 82))
+        for index = 1, math.floor(9 * density) do
+            local x, y = (index * 0.618) % 1, 0.45 + (index * 0.377) % 0.5
+            local firefly = scenePart(layer, {Position = UDim2.fromScale(x, y), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = rgb(250, 214, 70), BackgroundTransparency = 0.1}, true)
+            loopTween(firefly, {Position = UDim2.new(x, index % 2 == 0 and 26 or -26, y, -20), BackgroundTransparency = 0.9}, 1.8 + index % 4 * 0.5)
+        end
+    end
+}
+
+function Window:_applyTabLayout(tab)
+    local compact = self.Compact
+    local reserve = compact and 140 or 236
+    local iconShift = (tab._icon and not compact) and 30 or 0
+    local titleX = compact and 14 or 24
+    tab._label.Visible = not compact
+    tab._titleLabel.Position = UDim2.fromOffset(titleX + iconShift, 20)
+    tab._titleLabel.Size = UDim2.new(1, -(reserve + iconShift), 0, 24)
+    if tab._descLabel then
+        tab._descLabel.Position = UDim2.fromOffset(titleX, 44)
+        tab._descLabel.Size = UDim2.new(1, -reserve, 0, 16)
+    end
+    if tab._headerIcon then
+        tab._headerIcon.Visible = not compact
+    end
+    if tab._accentBar then
+        tab._accentBar.Position = UDim2.fromOffset(compact and 5 or 11, 32)
+    end
+    local padding = tab.List:FindFirstChildOfClass("UIPadding")
+    if padding then
+        padding.PaddingLeft = UDim.new(0, compact and 10 or 24)
+        padding.PaddingRight = UDim.new(0, compact and 10 or 24)
+    end
+end
+
+function Window:_applyLayout()
+    local size = self.Root.Size
+    local compact = size.X.Scale == 0 and size.X.Offset < 580
+    local parts = self._layoutParts
+    self.Compact = compact
+    local rail = compact and 60 or 176
+    self._indicatorX = compact and 9 or 14
+    self._indicatorWidth = rail - self._indicatorX * 2 - (compact and 0 or 0)
+    parts.Sidebar.Size = UDim2.new(0, rail, 1, 0)
+    parts.Divider.Position = UDim2.new(0, rail, 0, 0)
+    parts.Content.Position = UDim2.fromOffset(rail + 1, 0)
+    parts.Content.Size = UDim2.new(1, -(rail + 1), 1, 0)
+    parts.LogoBadge.Position = UDim2.fromOffset(compact and 7 or 16, 15)
+    parts.Footer.Visible = not compact
+    self._titleLabel.Visible = not compact
+    self._subtitleLabel.Visible = not compact
+    local tabPadding = self.TabList:FindFirstChildOfClass("UIPadding")
+    if tabPadding then
+        tabPadding.PaddingLeft = UDim.new(0, self._indicatorX)
+        tabPadding.PaddingRight = UDim.new(0, self._indicatorX)
+    end
+    if self._searchField then
+        self._searchField.Position = UDim2.fromOffset(compact and 9 or 14, 80)
+        self._searchField.Size = compact and UDim2.fromOffset(42, 30) or UDim2.new(1, -28, 0, 30)
+    end
+    for _, section in ipairs(self.Sections or {}) do
+        self:_applySectionLayout(section)
+    end
+    for _, tab in ipairs(self.Tabs) do
+        self:_applyTabLayout(tab)
+    end
+    self._cursorButton.Visible = not compact and not isTouch
+    self._dockTrack.Visible = not compact
+    self._layoutHeader(true)
+    self.Indicator.Size = UDim2.fromOffset(self._indicatorWidth, 38)
+    if self.CurrentTab and self.Indicator.Visible then
+        stopSpring(self.Indicator, "Position")
+        self.Indicator.Position = UDim2.fromOffset(self._indicatorX, self:_indicatorY(self.CurrentTab))
+    end
+end
+
+function Window:_applySectionLayout(section)
+    for _, child in ipairs(section.Header:GetChildren()) do
+        if child:IsA("TextLabel") or (child:IsA("Frame") and child.Size.Y.Offset == 1) then
+            child.Visible = not self.Compact
+        end
+    end
+end
+
+function Window:_buildScenery()
+    if self._scenery then
+        self._scenery:Destroy()
+    end
+    self._sceneryTheme = Library.ThemeName
+    local layer = create("Frame", {
+        Name = "Scenery",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        ZIndex = -1,
+        Visible = not self._sceneryOff,
+        Parent = self.Body
+    })
+    self._scenery = layer
+    SCENERY[Library.ThemeName](layer, isTouch and 0.5 or 1)
+    self:_syncLoops()
+end
+
+function Window:SetScenery(enabled)
+    self._sceneryOff = enabled == false
+    if self._scenery then
+        self._scenery.Visible = not self._sceneryOff
     end
 end
 
@@ -9264,8 +9611,7 @@ function Window:Section(name)
         Visible = self._introDone == true,
         Parent = self.TabList
     })
-    local sectionIndex = rawlen(self.Sections) + 1
-    local pastel = pastelAt(sectionIndex)
+    local pastel = CHIP
     local marker = create("Frame", {
         Position = UDim2.fromOffset(20, 15),
         Size = UDim2.fromOffset(8, 8),
@@ -9300,6 +9646,7 @@ function Window:Section(name)
     section.Header = header
     table.insert(self.Sections, section)
     self._currentSection = section
+    self:_applySectionLayout(section)
     return section
 end
 
@@ -9328,12 +9675,9 @@ function Window:Tab(options, icon)
     if icon ~= nil and options.Icon == nil then
         options.Icon = icon
     end
-    local builtin = options.Builtin == true
-    local section = not builtin and self:_resolveSection(options.Section) or nil
+    local section = self:_resolveSection(options.Section)
     local sidebarOrder
-    if builtin then
-        sidebarOrder = 100000
-    elseif section then
+    if section then
         section.Count += 1
         sidebarOrder = section.Order + section.Count
     else
@@ -9343,7 +9687,6 @@ function Window:Tab(options, icon)
     local tab = setmetatable({
         Name = options.Name or "Tab",
         SidebarSection = section,
-        Builtin = builtin,
         Window = self,
         _order = 0
     }, Tab)
@@ -9359,7 +9702,7 @@ function Window:Tab(options, icon)
     addCorner(button, UDim.new(0, 14))
     local buttonStroke = addStroke(button, Theme.Stroke, 1)
     tab._button = button
-    local pastel = pastelAt(rawlen(self.Tabs) + 1)
+    local pastel = CHIP
     tab._pastel = pastel
     local hasIcon = options.Icon ~= nil
     if hasIcon then
@@ -9519,15 +9862,13 @@ function Window:Tab(options, icon)
     end
     self:_addTaskbarTab(tab, options.Icon)
     table.insert(self.Tabs, tab)
-    if not builtin then
-        self._userTabs = (self._userTabs or 0) + 1
-        if self._userTabs == 1 then
-            task.defer(function()
-                if not self.CurrentTab then
-                    self:SelectTab(tab)
-                end
-            end)
-        end
+    self:_applyTabLayout(tab)
+    if rawlen(self.Tabs) == 1 then
+        task.defer(function()
+            if not self.CurrentTab then
+                self:SelectTab(tab)
+            end
+        end)
     end
     return tab
 end
@@ -9811,17 +10152,16 @@ end
 function Window:_placeIndicator(tab)
     local indicator = self.Indicator
     local indicatorY = self:_indicatorY(tab)
+    local x, width = self._indicatorX or 14, self._indicatorWidth or 148
     if not indicator.Visible then
         indicator.Visible = true
-        indicator.Position = UDim2.fromOffset(14, indicatorY)
-        indicator.Size = UDim2.fromOffset(148, 0)
-        tween(indicator, {
-            Position = UDim2.fromOffset(14, indicatorY),
-            Size = UDim2.fromOffset(148, 38)
-        }, 0.4, Enum.EasingStyle.Quint)
+        indicator.Position = UDim2.fromOffset(x, indicatorY)
+        indicator.Size = UDim2.fromOffset(width, 0)
+        tween(indicator, {Size = UDim2.fromOffset(width, 38)}, 0.4, Enum.EasingStyle.Quint)
         return
     end
-    spring(indicator, "Position", UDim2.fromOffset(14, indicatorY), 20, 0.68)
+    indicator.Size = UDim2.fromOffset(width, 38)
+    spring(indicator, "Position", UDim2.fromOffset(x, indicatorY), 20, 0.68)
 end
 
 local function setTabChipState(tab, active)
@@ -9920,7 +10260,7 @@ end
 
 function Window:_glideIcon(tab)
     local header, source = tab._headerIcon, tab._icon
-    if not header or not source or not self._introDone or not self.Open then
+    if not header or not header.Visible or not source or not self._introDone or not self.Open then
         return
     end
     local gui = self.Gui
