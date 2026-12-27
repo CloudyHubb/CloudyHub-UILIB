@@ -267,10 +267,35 @@ local THEMES = {
         Warning = rgb(188, 132, 30),
         Success = rgb(44, 142, 66),
         Error = rgb(190, 66, 52)
+    },
+    Chat = {
+        Background = rgb(30, 31, 46),
+        Card = rgb(44, 46, 66),
+        CardShade = rgb(37, 39, 56),
+        AccentSoft = rgb(150, 140, 250),
+        Surface = rgb(53, 55, 78),
+        Track = rgb(70, 73, 100),
+        Stroke = rgb(74, 77, 106),
+        StrokeHover = rgb(132, 136, 190),
+        Accent = rgb(116, 104, 232),
+        AccentText = rgb(184, 178, 255),
+        OnAccent = rgb(252, 251, 255),
+        Text = rgb(236, 237, 248),
+        Muted = rgb(158, 162, 190),
+        Glow = rgb(112, 100, 214),
+        Shadow = rgb(6, 6, 14),
+        SkyTop = rgb(40, 40, 66),
+        SkyMiddle = rgb(28, 29, 45),
+        SkyBottom = rgb(21, 22, 34),
+        Edge = rgb(128, 128, 176),
+        Knob = rgb(244, 243, 255),
+        Warning = rgb(228, 168, 64),
+        Success = rgb(62, 178, 128),
+        Error = rgb(230, 80, 96)
     }
 }
 
-local THEME_NAMES = {"Frost", "Onyx", "Crimson", "Sakura", "Blossom", "Bubble", "Nature"}
+local THEME_NAMES = {"Frost", "Onyx", "Crimson", "Sakura", "Blossom", "Bubble", "Nature", "Chat"}
 
 local Theme = table.clone(THEMES.Frost)
 Theme.GlassAlpha = 0.22
@@ -733,7 +758,8 @@ local VOICES = {
     Sakura = {Root = 880, Scale = {0, 2, 4, 7, 9}, Lead = "pluck", Decay = 1.3, Low = "tone", LowRoot = 220, Air = 1.5, Echo = 0.8},
     Blossom = {Root = 523.25, Scale = {0, 2, 4, 7, 9}, Lead = "pluck", Decay = 0.65, Low = "tone", LowRoot = 130.8, Air = 0.9, Echo = 1.25},
     Bubble = {Root = 420, Scale = {0, 2, 4, 7, 9}, Lead = "bubble", Decay = 1, Low = "bubble", LowRoot = 150, Air = 0.45, Echo = 0.7},
-    Nature = {Root = 392, Scale = {0, 2, 4, 7, 9}, Lead = "wood", Decay = 1, Low = "wood", LowRoot = 98, Air = 0.8, Echo = 0.9, Chirp = true}
+    Nature = {Root = 392, Scale = {0, 2, 4, 7, 9}, Lead = "wood", Decay = 1, Low = "wood", LowRoot = 98, Air = 0.8, Echo = 0.9, Chirp = true},
+    Chat = {Root = 587.33, Scale = {0, 2, 4, 7, 9}, Lead = "blip", Decay = 0.85, Low = "blip", LowRoot = 146.8, Air = 0.65, Echo = 0.45}
 }
 
 local SOUND_EVENTS = {
@@ -842,6 +868,10 @@ local function synthesizeWav(notes, reverbAmount)
                 value = sum * 0.6 * body * fade
             elseif kind == "pluck" then
                 value = (math.sin(phase) + 0.45 * math.sin(phase * 2) * body + 0.22 * math.sin(phase * 3) * body * body) * body * fade
+            elseif kind == "blip" then
+                local bend = phase + 0.9 * (1 - math.exp(-t * 60))
+                local attack = math.min(1, t / 0.008)
+                value = (math.sin(bend) + 0.18 * math.sin(bend * 2) * body) * attack * body * fade
             elseif kind == "wood" then
                 value = (math.sin(phase) + 0.4 * math.sin(phase * 3.93) * math.exp(-t * decay * 4)) * body * fade
             elseif kind == "bubble" then
@@ -1247,7 +1277,8 @@ local PIXEL_THEMES = {
     Sakura = {Mascot = {"...................", ".......dd.dd.......", "......dccdccd......", "......dcccccd......", "......dcccccd......", ".ddddddpppppdddddd.", ".dccccdpphppdccccd.", "..dccpphhhhhppccd..", "ddcccphhhhhhhpcccdd", "dcccppeehhheeppcccd", ".dccppeehhheeppccd.", "..dddpphdhdhppddd..", "...dcpphhdhhppcd...", "...dccpphhhppccd...", "..dccccpppppccccd..", "..dcdccccdccccdcd..", "..dd.dccd.dccd.dd..", ".....dcd...dcd.....", ".....dd.....dd....."}, Charm = {".dd.dd.", "dppdppd", "dpppppd", "dpppppd", ".dpppd.", "..dpd..", "...d..."}},
     Blossom = {Mascot = {".....oo.....", "....oddo....", "...oooooo...", "..oddddddo..", ".oddddddddo.", ".oddddddddo.", "oddeddddeddo", "odpddyyddpdo", "oddwwyywwddo", ".owwwwwwwwo.", "..oooooooo..", "...y....y..."}, Charm = {".......", "..ddd..", ".dccpd.", "dcccpd.", "dccpd..", ".dpd...", "..d...."}},
     Bubble = {Mascot = {"............", "...oooo.....", "..obbbbo...o", ".obbbbbbo.oo", "obaabbbbbobo", "obebbbbbbbbo", "obebbbbbbbbo", "opbbaaaabobo", ".oaaaaaao.oo", "..oaaaao...o", "...oooo.....", "............"}, Charm = {"..bbb..", ".bwaab.", "bwaaaab", "baaaaab", "baaaaab", ".baaab.", "..bbb.."}},
-    Nature = {Mascot = {"..mm....mm..", ".mnnm..mnnm.", ".mnnnmmnnnm.", "..mmnmmnmm..", ".....mm.....", ".oooooooooo.", ".otttttttto.", ".otttttttto.", "..otetteto..", "..otpyypto..", "...otttto...", "...oooooo..."}, Charm = {".....mm", "...mnnm", "..mnnmm", ".mnnmnm", ".mnmnm.", ".mmmm..", "m......"}}
+    Nature = {Mascot = {"..mm....mm..", ".mnnm..mnnm.", ".mnnnmmnnnm.", "..mmnmmnmm..", ".....mm.....", ".oooooooooo.", ".otttttttto.", ".otttttttto.", "..otetteto..", "..otpyypto..", "...otttto...", "...oooooo..."}, Charm = {".....mm", "...mnnm", "..mnnmm", ".mnnmnm", ".mnmnm.", ".mmmm..", "m......"}},
+    Chat = {Mascot = {"............", ".vvvvvvvvvv.", "vwwwwwwwwwwv", "vwwwwwwwwwwv", "vwkkwkkwkkwv", "vwkkwkkwkkwv", "vwwwwwwwwwwv", "vwwwwwwwwwwv", ".vvvwwvvvvv.", "...vwv......", "...vv.......", "............"}, Charm = {".......", ".vvvvv.", "vwwwwwv", "vwvwvwv", "vwwwwwv", ".vwvvv.", ".vv...."}}
 }
 
 local function paintSprite(holder, art, span, transparency)
@@ -4339,6 +4370,7 @@ local function applyPalette(palette)
     task.delay(0.45, repaint)
     for _, window in ipairs(Library.Windows) do
         window:_refreshSprites()
+        window:_applyThemeIcon()
         if window._sceneryTheme ~= Library.ThemeName then
             window:_buildScenery()
         end
@@ -5222,6 +5254,8 @@ Library.Window = function(_, options)
         window:_createOpenButton(type(options.OpenButton) == "table" and options.OpenButton or {})
     end
     window:_createReopenButton(options)
+    window._customIcon = options.Icon ~= nil
+    window:_applyThemeIcon()
     window._introDone = false
     window._instanceKey = instanceKey
     window._registry = registry
@@ -6484,6 +6518,7 @@ function Window:_createReopenButton(options)
         Parent = button
     })
     applyIcon(logo, options.Icon or Assets.Logo)
+    self._reopenLogo = logo
     local pressing, moved = false, false
     local grabOffset, pressOrigin = Vector2.zero, Vector2.zero
     button.InputBegan:Connect(function(input)
@@ -9342,6 +9377,41 @@ local function blossomFlower(layer, position, size)
 end
 
 local SCENERY = {
+    Chat = function(layer, density)
+        shower(layer, math.floor(11 * density), true, function(index)
+            local width = 34 + (index * 17) % 30
+            local height = 22 + index % 3 * 3
+            local mine = index % 3 == 0
+            local message = scenePart(layer, {
+                Size = UDim2.fromOffset(width, height),
+                BackgroundColor3 = mine and rgb(124, 112, 240) or rgb(86, 90, 128),
+                BackgroundTransparency = 0.5
+            })
+            addCorner(message, UDim.new(0, 9))
+            scenePart(message, {
+                Position = UDim2.new(mine and 1 or 0, mine and -10 or 3, 1, -5),
+                Size = UDim2.fromOffset(7, 7),
+                Rotation = 45,
+                BackgroundColor3 = message.BackgroundColor3,
+                BackgroundTransparency = 0.5
+            })
+            for dot = 0, 2 do
+                local mark = scenePart(message, {
+                    AnchorPoint = Vector2.new(0.5, 0.5),
+                    Position = UDim2.new(0.5, (dot - 1) * 8, 0.5, 0),
+                    Size = UDim2.fromOffset(4, 4),
+                    BackgroundColor3 = rgb(226, 226, 248),
+                    BackgroundTransparency = 0.25
+                }, true)
+                task.delay(dot * 0.18, function()
+                    if mark.Parent then
+                        loopTween(mark, {BackgroundTransparency = 0.85}, 0.5)
+                    end
+                end)
+            end
+            return message, 12 + index % 6
+        end)
+    end,
     Frost = function(layer, density)
         shower(layer, math.floor(20 * density), false, function(index)
             local size = 3 + index % 5
@@ -9474,6 +9544,16 @@ function Window:_applySectionLayout(section)
         if child:IsA("TextLabel") or (child:IsA("Frame") and child.Size.Y.Offset == 1) then
             child.Visible = not self.Compact
         end
+    end
+end
+
+function Window:_applyThemeIcon()
+    if self._customIcon then
+        return
+    end
+    local icon = Library.ThemeName == "Chat" and "message-circle" or Assets.Logo
+    for _, image in ipairs({self._logo, self._taskbarLogo, self._reopenLogo}) do
+        applyIcon(image, icon)
     end
 end
 
@@ -10342,6 +10422,7 @@ function Window:SetSubtitle(text)
 end
 
 function Window:SetIcon(icon)
+    self._customIcon = true
     applyIcon(self._logo, icon)
     applyIcon(self._taskbarLogo, icon)
 end
