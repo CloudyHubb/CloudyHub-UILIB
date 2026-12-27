@@ -49,6 +49,9 @@ local function registerElement(tab, options, api, frame, elementType, callbackKe
                     originalCallback(...)
                 end
                 window:_autoSave()
+                if string.sub(options.Flag, 1, 6) == "Cloudy" then
+                    window:_saveInterface()
+                end
             end
         end
     end
@@ -79,7 +82,7 @@ local function registerElement(tab, options, api, frame, elementType, callbackKe
     if frame then
         attachElementMethods(api, frame, options)
         if window then
-            table.insert(window._searchIndex, {Tab = tab, Frame = frame})
+            table.insert(window._searchIndex, {Tab = tab, Frame = frame, Api = api})
         end
         if window and options.Tooltip then
             window:_bindTooltip(frame, options.Tooltip)
@@ -1538,8 +1541,8 @@ local function isPointerMove(input)
     return input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch
 end
 
-local function bindPressable(button, hoverScale, pressScale)
-    local scale = create("UIScale", {Parent = button})
+local function bindPressable(button, hoverScale, pressScale, target)
+    local scale = create("UIScale", {Parent = target or button})
     local hovering = false
     button.MouseEnter:Connect(function()
         hovering = true
@@ -1580,40 +1583,42 @@ local function createIcon(parent, icon, color, position)
     return holder, image
 end
 
-local function createCaret(parent, color, size, zIndex, pointDown)
-    local holder = create("Frame", {
+local function createSymbol(parent, icon, fallback, color, size, zIndex)
+    local image = create("ImageLabel", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromOffset(size, size),
-        Rotation = pointDown and 180 or 0,
         BackgroundTransparency = 1,
+        ImageColor3 = color,
+        ScaleType = Enum.ScaleType.Fit,
         ZIndex = zIndex or 1,
         Parent = parent
     })
-    local armLength = size * 0.62
-    local armThickness = math.max(size * 0.17, 2)
-    local reach = armLength * 0.3535
-    local apexY = size * 0.3
-    local arms = {}
-    for _, side in ipairs({-1, 1}) do
-        local arm = create("Frame", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromOffset(size / 2 + side * reach, apexY + reach + armThickness * 0.2),
-            Size = UDim2.fromOffset(armLength, armThickness),
-            Rotation = side * 45,
-            BackgroundColor3 = color,
-            BorderSizePixel = 0,
-            ZIndex = zIndex or 1,
-            Parent = holder
-        })
-        addCorner(arm, UDim.new(1, 0))
-        table.insert(arms, arm)
+    applyIcon(image, icon)
+    if image.Image ~= "" then
+        return image, "ImageColor3", "ImageTransparency"
     end
-    local caret = {Holder = holder}
+    image:Destroy()
+    local label = createLabel({
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(size + 6, size + 6),
+        Text = fallback,
+        TextSize = size + 4,
+        TextColor3 = color,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        TextTruncate = Enum.TextTruncate.None,
+        ZIndex = zIndex or 1,
+        Parent = parent
+    })
+    return label, "TextColor3", "TextTransparency"
+end
+
+local function createCaret(parent, color, size, zIndex, pointDown)
+    local symbol, property = createSymbol(parent, pointDown and "chevron-down" or "chevron-up", pointDown and "v" or "^", color, size, zIndex)
+    local caret = {Holder = symbol}
     function caret:SetColor(newColor, duration)
-        for _, arm in ipairs(arms) do
-            tween(arm, {BackgroundColor3 = newColor}, duration or 0.15)
-        end
+        tween(symbol, {[property] = newColor}, duration or 0.15)
     end
     return caret
 end
@@ -2242,6 +2247,9 @@ function Tab:Button(options)
         titleLabel.Text = tostring(text)
     end
     api.SetTitle = api.SetText
+    function api:Run()
+        safeCall(options.Callback)
+    end
     return registerElement(self, options, api, button, "Button")
 end
 
@@ -3658,27 +3666,27 @@ function Tab:Stepper(options)
         VerticalAlignment = Enum.VerticalAlignment.Center,
         Parent = box
     })
-    local function createStepButton(text, order)
+    local symbols = {}
+    local function createStepButton(icon, fallback, order)
         local button = create("TextButton", {
             Size = UDim2.fromOffset(CHIP_HEIGHT, CHIP_HEIGHT),
             BackgroundTransparency = 1,
-            Text = text,
-            TextColor3 = Theme.Muted,
-            TextSize = 18,
-            FontFace = Fonts.Medium,
+            Text = "",
             AutoButtonColor = false,
             LayoutOrder = order,
             Parent = box
         })
+        local symbol, colorProperty, fadeProperty = createSymbol(button, icon, fallback, Theme.Muted, 13)
+        symbols[button] = {Object = symbol, Fade = fadeProperty}
         button.MouseEnter:Connect(function()
-            tween(button, {TextColor3 = Theme.AccentText}, 0.12)
+            tween(symbol, {[colorProperty] = Theme.AccentText}, 0.12)
         end)
         button.MouseLeave:Connect(function()
-            tween(button, {TextColor3 = Theme.Muted}, 0.2)
+            tween(symbol, {[colorProperty] = Theme.Muted}, 0.2)
         end)
         return button
     end
-    local decrementButton = createStepButton("−", 1)
+    local decrementButton = createStepButton("minus", "−", 1)
     local valueLabel = createLabel({
         Size = UDim2.new(0, 30, 1, 0),
         TextSize = 13,
@@ -3688,7 +3696,7 @@ function Tab:Stepper(options)
         LayoutOrder = 2,
         Parent = box
     })
-    local incrementButton = createStepButton("+", 3)
+    local incrementButton = createStepButton("plus", "+", 3)
     local function updateValueWidth(instant)
         local width = math.max(valueLabel.TextBounds.X + 12, 30)
         if instant then
@@ -3710,12 +3718,9 @@ function Tab:Stepper(options)
     local nudging = false
     local function refresh()
         valueLabel.Text = snapper.format(api.Value) .. suffix
-        tween(decrementButton, {
-            TextTransparency = api.Value <= minValue and 0.6 or 0
-        }, 0.15)
-        tween(incrementButton, {
-            TextTransparency = api.Value >= maxValue and 0.6 or 0
-        }, 0.15)
+        local lower, upper = symbols[decrementButton], symbols[incrementButton]
+        tween(lower.Object, {[lower.Fade] = api.Value <= minValue and 0.6 or 0}, 0.15)
+        tween(upper.Object, {[upper.Fade] = api.Value >= maxValue and 0.6 or 0}, 0.15)
     end
     function api:Set(value, silent)
         value = snap(tonumber(value) or minValue)
@@ -4082,7 +4087,7 @@ function Tab:InterfaceSettings()
             window:SetBlurSize(value)
         end
     })
-    self:Toggle({
+    local blurToggle = self:Toggle({
         Name = "Screen blur",
         Default = window.ScreenEffects,
         Flag = "CloudyScreenBlur",
@@ -4090,7 +4095,7 @@ function Tab:InterfaceSettings()
             window:SetScreenEffects(enabled)
         end
     })
-    self:Toggle({
+    local sceneryToggle = self:Toggle({
         Name = "Theme scenery",
         Default = not window._sceneryOff,
         Flag = "CloudyScenery",
@@ -4106,7 +4111,7 @@ function Tab:InterfaceSettings()
             window:SetCollapseEnabled(enabled)
         end
     })
-    self:Toggle({
+    local mascotToggle = self:Toggle({
         Name = "Pixel mascots",
         Default = not window._mascotsOff,
         Flag = "CloudyMascots",
@@ -4114,12 +4119,22 @@ function Tab:InterfaceSettings()
             window:SetMascots(enabled)
         end
     })
-    self:Toggle({
+    local effectsToggle = self:Toggle({
         Name = "Visual effects",
         Default = Library.Effects,
         Flag = "CloudyEffects",
         Callback = function(enabled)
             Library:SetEffects(enabled)
+        end
+    })
+    window._liteToggles = {blurToggle, sceneryToggle, mascotToggle, effectsToggle}
+    self:Toggle({
+        Name = "Lite mode",
+        Desc = "Turns off blur, scenery, mascots and effects",
+        Default = false,
+        Flag = "CloudyLite",
+        Callback = function(enabled)
+            window:SetLiteMode(enabled)
         end
     })
     self:Section("Background")
@@ -4925,27 +4940,16 @@ Library.Window = function(_, options)
         return button, buttonStroke
     end
     local closeButton, closeStroke = createHeaderButton(-14)
-    local closeLabel = createLabel({
-        Size = UDim2.fromScale(1, 1),
-        Position = UDim2.fromOffset(0, -1),
-        Text = "×",
-        TextSize = 26,
-        FontFace = Fonts.Bold,
-        TextColor3 = Theme.Muted,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        TextTruncate = Enum.TextTruncate.None,
-        ZIndex = 6,
-        Parent = closeButton
-    })
+    local closeLabel, closeProperty = createSymbol(closeButton, "x", "×", Theme.Muted, 16, 6)
     closeButton.MouseEnter:Connect(function()
         tween(closeButton, {BackgroundTransparency = 0}, 0.15)
         tween(closeStroke, {Color = Theme.StrokeHover}, 0.15)
-        tween(closeLabel, {TextColor3 = Theme.Error}, 0.15)
+        tween(closeLabel, {[closeProperty] = Theme.Error}, 0.15)
     end)
     closeButton.MouseLeave:Connect(function()
         tween(closeButton, {BackgroundTransparency = 0.35}, 0.2)
         tween(closeStroke, {Color = Theme.Stroke}, 0.2)
-        tween(closeLabel, {TextColor3 = Theme.Muted}, 0.2)
+        tween(closeLabel, {[closeProperty] = Theme.Muted}, 0.2)
     end)
     closeButton.MouseButton1Click:Connect(function()
         window:Toggle(false)
@@ -5182,8 +5186,8 @@ Library.Window = function(_, options)
         ZIndex = 3,
         Parent = sidebar
     })
-    local petSprite = window:_addSprite(pet, "Mascot", 3, {ZIndex = 3})
-    loopTween(petSprite, {Position = UDim2.fromOffset(0, -3)}, 1.3)
+    local petSprite = window:_addSprite(pet, "Mascot", 3, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 3})
+    loopTween(petSprite, {Position = UDim2.new(0.5, 0, 0.5, -3)}, 1.3)
     pet.MouseButton1Click:Connect(function()
         playSound("Pop")
         burstSparks(pet, Theme.Accent)
@@ -5289,8 +5293,10 @@ Library.Window = function(_, options)
     if options.CloudCursor == true then
         window:SetCloudCursor(true)
     end
+    window._rememberSettings = options.RememberSettings ~= false
     if options.SettingsTab ~= false then
         window:_buildSettings()
+        window:_loadInterface()
     end
     window:_syncLoops()
     return window, false
@@ -5508,8 +5514,8 @@ function Window:_createTaskbar(options)
     })
     applyIcon(logo, options.Icon or Assets.Logo)
     local badge = create("Frame", {
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, 5, 0, -5),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(1, -3, 0, 3),
         Size = UDim2.fromOffset(16, 16),
         BackgroundColor3 = Theme.Error,
         BorderSizePixel = 0,
@@ -5693,7 +5699,6 @@ function Window:_addTaskbarTab(tab, icon)
         Parent = self._taskbarRow
     })
     addCorner(button, UDim.new(1, 0))
-    bindPressable(button, 1, 0.86)
     self:_bindTooltip(button, tab.Name)
     local image
     if icon ~= nil then
@@ -5715,6 +5720,8 @@ function Window:_addTaskbarTab(tab, icon)
     local letter
     if not image then
         letter = createLabel({
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
             Size = UDim2.fromScale(1, 1),
             Text = string.upper(string.sub(tab.Name, 1, 1)),
             TextSize = 13,
@@ -5724,6 +5731,7 @@ function Window:_addTaskbarTab(tab, icon)
             Parent = button
         })
     end
+    bindPressable(button, 1, 0.82, image or letter)
     tab._taskbarActive = false
     function tab._setTaskbarActive(active)
         tab._taskbarActive = active
@@ -6040,6 +6048,7 @@ function Window:SetCollapseEnabled(enabled)
         return
     end
     self.CollapseEnabled = enabled
+    self:_saveInterface()
     local toggle = self._collapseToggle
     if toggle and toggle:Get() ~= enabled then
         toggle:Set(enabled, true)
@@ -6887,6 +6896,60 @@ function Window:ListConfigs()
     return names
 end
 
+function Window:_saveInterface()
+    if not self._rememberSettings or not self._interfaceReady or self._interfacePending or not fileApiAvailable() then
+        return
+    end
+    self._interfacePending = true
+    task.delay(0.6, function()
+        self._interfacePending = false
+        if self._destroyed then
+            return
+        end
+        local data = {}
+        for flagName, flag in pairs(self.Flags) do
+            if string.sub(flagName, 1, 6) == "Cloudy" then
+                data[flagName] = serializeFlag(flag)
+            end
+        end
+        pcall(function()
+            ensureFolder(self.ConfigFolder)
+            writefile(self.ConfigFolder .. "/interface.dat", HttpService:JSONEncode(data))
+        end)
+    end)
+end
+
+function Window:_loadInterface()
+    if self._rememberSettings and fileApiAvailable() then
+        pcall(function()
+            local path = self.ConfigFolder .. "/interface.dat"
+            if not isfile(path) then
+                return
+            end
+            local data = HttpService:JSONDecode(readfile(path))
+            local function restore(flagName)
+                local flag, saved = self.Flags[flagName], data[flagName]
+                if flag and type(saved) == "table" and saved.Type == flag._type then
+                    pcall(applyFlag, flag, saved, false)
+                end
+            end
+            restore("CloudyTheme")
+            for flagName in pairs(data) do
+                if flagName ~= "CloudyTheme" then
+                    restore(flagName)
+                end
+            end
+        end)
+    end
+    self._interfaceReady = true
+end
+
+function Window:SetLiteMode(enabled)
+    for _, toggle in ipairs(self._liteToggles or {}) do
+        toggle:Set(not enabled)
+    end
+end
+
 function Window:SetAutoSave(enabled)
     self._autoSaveEnabled = enabled == true
 end
@@ -7447,6 +7510,7 @@ end
 function Window:SetCloudCursor(enabled)
     enabled = enabled == true
     self.CloudCursorEnabled = enabled
+    self:_saveInterface()
     if self._cursorIconSet then
         self._cursorIconSet(enabled)
     end
@@ -8926,20 +8990,18 @@ function Window:_buildSettings()
         TextSize = 20,
         Parent = header
     })
-    self:_addSprite(header, "Mascot", 2, {Position = UDim2.fromOffset(110, 13), ZIndex = 2})
+    self:_addSprite(header, "Mascot", 2, {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 110, 0.5, 0), ZIndex = 2})
     local close = create("TextButton", {
         AnchorPoint = Vector2.new(1, 0),
         Position = UDim2.new(1, -12, 0, 10),
         Size = UDim2.fromOffset(32, 32),
         BackgroundColor3 = Theme.Card,
         BackgroundTransparency = 0.35,
-        Text = "×",
-        TextColor3 = Theme.Muted,
-        TextSize = 24,
-        FontFace = Fonts.Bold,
+        Text = "",
         AutoButtonColor = false,
         Parent = card
     })
+    createSymbol(close, "x", "×", Theme.Muted, 15)
     addCorner(close, UDim.new(1, 0))
     addStroke(close)
     close.MouseButton1Click:Connect(function()
@@ -9075,7 +9137,7 @@ function Window:_searchElements(query)
             local description = frame:FindFirstChild("Desc", true)
             local haystack = string.lower(title.Text .. " " .. (description and description.Text or ""))
             if string.find(haystack, query, 1, true) then
-                table.insert(found, {Tab = entry.Tab, Frame = frame, Title = title.Text})
+                table.insert(found, {Tab = entry.Tab, Frame = frame, Api = entry.Api, Title = title.Text})
             end
         end
     end
@@ -9190,7 +9252,7 @@ function Window:_createSearch(sidebar)
         results.CanvasPosition = Vector2.zero
         local count = rawlen(matches)
         local height = math.clamp(count, 1, 5) * 40 + 8
-        panel.Size = self.Compact and UDim2.fromOffset(220, height) or UDim2.new(1, -16, 0, height)
+        panel.Size = UDim2.fromOffset(220, height)
         if count == 0 then
             createLabel({
                 Size = UDim2.new(1, 0, 0, 38),
@@ -9215,9 +9277,46 @@ function Window:_createSearch(sidebar)
                 Parent = results
             })
             addCorner(row, UDim.new(0, 8))
+            local element = entry.Api
+            local isToggle = element._type == "Toggle"
+            local reserved = (isToggle or element._type == "Button") and 58 or 14
+            if reserved > 14 then
+                local action = create("TextButton", {
+                    AnchorPoint = Vector2.new(1, 0.5),
+                    Position = UDim2.new(1, -6, 0.5, 0),
+                    Size = UDim2.fromOffset(42, 24),
+                    BorderSizePixel = 0,
+                    TextSize = 11,
+                    FontFace = Fonts.Medium,
+                    AutoButtonColor = false,
+                    ZIndex = 24,
+                    Parent = row
+                })
+                addCorner(action, UDim.new(1, 0))
+                local function paint()
+                    local on = not isToggle or element:Get()
+                    action.Text = isToggle and (on and "On" or "Off") or "Run"
+                    action.BackgroundColor3 = on and Theme.Accent or Theme.Track
+                    action.TextColor3 = on and Theme.OnAccent or Theme.Text
+                end
+                paint()
+                action.MouseButton1Click:Connect(function()
+                    if element.Locked then
+                        return
+                    end
+                    if isToggle then
+                        playSound(element:Get() and "ToggleOff" or "ToggleOn")
+                        element:Set(not element:Get())
+                        paint()
+                    else
+                        playSound("Click")
+                        element:Run()
+                    end
+                end)
+            end
             createLabel({
                 Position = UDim2.fromOffset(8, 4),
-                Size = UDim2.new(1, -14, 0, 16),
+                Size = UDim2.new(1, -reserved, 0, 16),
                 Text = entry.Title,
                 TextSize = 13,
                 ZIndex = 23,
@@ -9225,7 +9324,7 @@ function Window:_createSearch(sidebar)
             })
             createLabel({
                 Position = UDim2.fromOffset(8, 21),
-                Size = UDim2.new(1, -14, 0, 13),
+                Size = UDim2.new(1, -reserved, 0, 13),
                 Text = entry.Tab.Name,
                 TextSize = 11,
                 TextColor3 = Theme.Muted,
@@ -9244,6 +9343,17 @@ function Window:_createSearch(sidebar)
         end
     end
     box:GetPropertyChangedSignal("Text"):Connect(refresh)
+    if not isTouch then
+        box.PlaceholderText = "Search  Ctrl+K"
+        self:_listen("Began", function(input)
+            if input.KeyCode == Enum.KeyCode.K and self.Open and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+                task.defer(function()
+                    box:CaptureFocus()
+                    box.Text = ""
+                end)
+            end
+        end)
+    end
     box.Focused:Connect(function()
         if self.Compact then
             field.BackgroundTransparency = 0
@@ -9479,6 +9589,9 @@ function Window:_applyTabLayout(tab)
     local iconShift = (tab._icon and not compact) and 30 or 0
     local titleX = compact and 14 or 24
     tab._label.Visible = not compact
+    if tab._chip then
+        tab._chip.Position = UDim2.fromOffset(compact and 8 or 7, 6)
+    end
     tab._titleLabel.Position = UDim2.fromOffset(titleX + iconShift, 20)
     tab._titleLabel.Size = UDim2.new(1, -(reserve + iconShift), 0, 24)
     if tab._descLabel then
@@ -9693,7 +9806,7 @@ function Window:Section(name)
     })
     local pastel = CHIP
     local marker = create("Frame", {
-        Position = UDim2.fromOffset(20, 15),
+        Position = UDim2.fromOffset(20, 14),
         Size = UDim2.fromOffset(8, 8),
         BackgroundColor3 = pastel.Mid,
         BorderSizePixel = 0,
@@ -10564,18 +10677,16 @@ function Window:Notify(options)
         Position = UDim2.new(1, 6, 0, -5),
         Size = UDim2.fromOffset(24, 24),
         BackgroundTransparency = 1,
-        Text = "×",
-        TextColor3 = Theme.Muted,
-        TextSize = 22,
-        FontFace = Fonts.Bold,
+        Text = "",
         AutoButtonColor = false,
         Parent = contentFrame
     })
+    local toastSymbol, toastProperty = createSymbol(closeButton, "x", "×", Theme.Muted, 13)
     closeButton.MouseEnter:Connect(function()
-        tween(closeButton, {TextColor3 = Theme.Text}, 0.15)
+        tween(toastSymbol, {[toastProperty] = Theme.Text}, 0.15)
     end)
     closeButton.MouseLeave:Connect(function()
-        tween(closeButton, {TextColor3 = Theme.Muted}, 0.2)
+        tween(toastSymbol, {[toastProperty] = Theme.Muted}, 0.2)
     end)
     if options.Content then
         createLabel({
